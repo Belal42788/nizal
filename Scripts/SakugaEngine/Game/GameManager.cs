@@ -79,6 +79,9 @@ namespace SakugaEngine.Game
             NetcodeHUD.Visible = Match.SelectedModeSettings.UseLAN;
             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
 
+            if (DisplayServer.IsTouchscreenAvailable())
+                FighterUI.AddChild(new TouchControls(Match));
+
             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
             {
                 ((OnlineInfo)OnlinePlayersInfo).Set(Match);
