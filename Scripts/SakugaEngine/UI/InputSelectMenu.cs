@@ -26,6 +26,8 @@ namespace SakugaEngine.UI
 
             Manager.matchSettings.P1SelectedDevice = -1;
             Manager.matchSettings.P2SelectedDevice = -1;
+
+            SetupTouch();
 		}
 
 		public override void _Process(double delta)

@@ -9,6 +9,13 @@ namespace SakugaEngine.UI
 		public void CallPauseMenu(bool paused)
         {
 			Visible = paused;
+			if (paused && DisplayServer.IsTouchscreenAvailable())
+			{
+				//Taps already reach these buttons; they only need to be tall enough
+				float height = 48 * TouchButtons.UnitsPerDp(this);
+				foreach (Node node in GetNode("HBoxContainer").GetChildren())
+					if (node is Button button) button.CustomMinimumSize = new Vector2(150, height);
+			}
 			if (paused)
             	firstButton.GrabFocus();
 		}

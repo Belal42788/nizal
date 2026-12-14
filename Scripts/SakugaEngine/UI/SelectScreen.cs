@@ -130,6 +130,8 @@ namespace SakugaEngine.UI
                 stageButtons[i + 2] = temp;
                 stagesContainer.AddChild(temp);
             }
+
+            SetupTouch();
         }
 
         public override void _PhysicsProcess(double delta)

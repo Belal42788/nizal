@@ -80,7 +80,10 @@ namespace SakugaEngine.Game
             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
 
             if (DisplayServer.IsTouchscreenAvailable())
+            {
                 FighterUI.AddChild(new TouchControls(Match));
+                FighterUI.AddChild(new TouchButtons(PauseButtons));
+            }
 
             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
             {
