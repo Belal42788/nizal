@@ -1,0 +1,23 @@
+--- a/Scripts/SakugaEngine/Components/AIBrain.cs
++++ b/Scripts/SakugaEngine/Components/AIBrain.cs
+@@ -299,6 +299,9 @@ namespace SakugaEngine
+             int curr = currentCommandList[currentCommand];
+             if (curr < 0) { _owner.Inputs.InsertToHistory(0); return; }
+ 
++            //Teching and recovery swap the list without rewinding, so the old index can be past the end
++            if (currentInputIndex >= data.Actions[curr].Inputs.Length) currentInputIndex = 0;
++
+             inputTick++;
+             inputFinished = currentInputIndex >= data.Actions[curr].Inputs.Length - 1;
+             _owner.Inputs.InsertToHistory(GenerateInput(data.Actions[curr].Inputs[currentInputIndex]));
+@@ -404,6 +407,8 @@ namespace SakugaEngine
+                 result |= PlayerInputs.FACE_C;
+             if ((input.Buttons & ButtonInputs.FACE_D) > 0)
+                 result |= PlayerInputs.FACE_D;
+ 
++            if ((input.Buttons & ButtonInputs.FACE_E) > 0)
++                result |= PlayerInputs.FACE_E;
+ 
+             return result;
+         }
+ 

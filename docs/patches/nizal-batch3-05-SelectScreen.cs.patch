@@ -1,0 +1,12 @@
+diff --git a/Scripts/SakugaEngine/UI/SelectScreen.cs b/Scripts/SakugaEngine/UI/SelectScreen.cs
+--- a/Scripts/SakugaEngine/UI/SelectScreen.cs
++++ b/Scripts/SakugaEngine/UI/SelectScreen.cs
+@@ -130,6 +130,8 @@ namespace SakugaEngine.UI
+                 stageButtons[i + 2] = temp;
+                 stagesContainer.AddChild(temp);
+             }
++
++            SetupTouch();
+         }
+ 
+         public override void _PhysicsProcess(double delta)

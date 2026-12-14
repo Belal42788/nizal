@@ -1,0 +1,631 @@
+Claude's answer to batch 2, part 2 of 3, as it appears in the conversation, paths and code in place.
+Conversation: https://claude.ai/chat/f69e7be1-c700-4888-91ec-a9257ae3c0d5
+Collected 14 December 2026, 4:10 AM EET. Inside code blocks the bare numbers are Claude's
+line-number gutter, not file content. The same blocks in order, without prose, are in
+nizal-batch2-part2-blocks.txt for a mechanical split into files.
+
+------------------------------------------------------------
+
+Claude responded: I’ll read the part 2 files back from the scratch copy and write them out, with no build.
+Checking the diffs and the new files before writing part three
+
+Checking the diffs and the new files before writing part three
+
+I’ll read the part 2 files back from the scratch copy and write them out, with no build.
+
+Ran a command, shared files
+
+Ran a command, shared files
+
+Batch 2, part 2 of 3: move inputs, moves, stance and buffer
+
+These are the files as I ran them before your no-build instruction; I haven’t compiled or run anything since. Apply them together with part 1. They’re also saved as batch2-part2.patch.
+
+The 10-frame buffer needs no change: GlobalVariables.MoveBufferLength is already 10 at 9498cab.
+
+New input files
+
+Fighters/Kaede/Inputs/E.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Buttons = 16
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+[resource]
+script = ExtResource("3_mot")
+
+ValidInputs = Array[Object]([SubResource("option")])
+
+Runtime: matches an E press in any direction.
+
+Fighters/Kaede/Inputs/Forward_E.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Directional = 4
+DirectionalMode = 1
+Buttons = 16
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+[resource]
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+
+Runtime: matches forward held plus an E press.
+
+Fighters/Kaede/Inputs/Down_E.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Directional = 1
+DirectionalMode = 1
+Buttons = 16
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+
+[resource]
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+
+Runtime: matches down, including diagonals, plus an E press.
+
+Fighters/Kaede/Inputs/Back_E.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Directional = 2
+DirectionalMode = 1
+Buttons = 16
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+
+[resource]
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+
+Runtime: matches back, including down-back, plus an E press.
+
+Fighters/Kaede/Inputs/Forward_C.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Directional = 4
+DirectionalMode = 1
+Buttons = 4
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+
+[resource]
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+AbsoluteDirection = true
+
+Runtime: matches pure forward plus C, so down-forward+C still gives 2C.
+
+Fighters/Kaede/Inputs/Release_C.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Buttons = 4
+ButtonMode = 2
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+[resource]
+
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+InputBuffer = 2
+
+Runtime: matches the moment C is let go, which fires the charged attack.
+
+Fighters/Kaede/Inputs/Forward_D.tres
+
+
+ini
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Directional = 4
+DirectionalMode = 1
+Buttons = 8
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+
+[resource]
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+AbsoluteDirection = true
+
+Runtime: matches pure forward plus D.
+
+D normals
+
+They reuse C’s states, so no state indices change.
+
+Fighters/Kaede/Moves/Kaede_5D.tres (replaces the whole file)
+
+
+ini
+[gd_resource type="Resource" script_class="MoveSettings" format=3 uid="uid://cldflhcgautpo"]
+
+[ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="1"]
+[ext_resource type="Script" uid="uid://dpgs1fcn5u351" path="res://Scripts/SakugaEngine/Resources/MoveCancelSettings.cs" id="1_ax3js"]
+[ext_resource type="Resource" path="res://Fighters/Shared/Inputs/14_Input_5D.tres" id="1_xppl2"]
+
+[sub_resource type="Resource" id="Resource_dr1tj"]
+script = ExtResource("1_ax3js")
+MoveIndex = 28
+Conditions = 8
+metadata/_custom_type_script = "uid://dpgs1fcn5u351"
+
+[sub_resource type="Resource" id="Resource_2bm83"]
+script = ExtResource("1_ax3js")
+MoveIndex = 38
+Conditions = 8
+
+metadata/_custom_type_script = "uid://dpgs1fcn5u351"
+
+[resource]
+script = ExtResource("1")
+MoveName = "5D"
+MoveState = 50
+Inputs = ExtResource("1_xppl2")
+Priority = 5
+MoveEnd = 2
+CanCancelTo = Array[Object]([SubResource("Resource_dr1tj"), SubResource("Resource_2bm83")])
+VariablesRequirement = null
+VariablesChange = null
+CanBeOverrided = true
+IgnoreSelf = false
+IgnoreSamePriority = false
+AcceptNullStates = true
+
+AcceptCombatStates = true
+UseOnGround = true
+
+Runtime: D does a standing attack with 5C’s animation and cancels.
+
+Fighters/Kaede/Moves/Kaede_2D.tres (new)
+
+
+ini
+[gd_resource type="Resource" script_class="MoveSettings" format=3]
+
+[ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="1"]
+[ext_resource type="Resource" path="res://Fighters/Shared/Inputs/18_Input_2D.tres" id="1_sqsel"]
+
+[resource]
+script = ExtResource("1")
+MoveName = "2D"
+MoveState = 53
+Inputs = ExtResource("1_sqsel")
+Priority = 5
+MoveEnd = 2
+CanCancelTo = null
+VariablesRequirement = null
+VariablesChange = null
+CanBeOverrided = true
+
+IgnoreSelf = false
+IgnoreSamePriority = false
+AcceptNullStates = true
+AcceptCombatStates = true
+UseOnGround = true
+
+Runtime: down+D does a crouching attack with 2C’s animation.
+
+Fighters/Kaede/Moves/Kaede_j_5D.tres (new)
+
+
+ini
+[gd_resource type="Resource" script_class="MoveSettings" format=3]
+
+[ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="1"]
+[ext_resource type="Resource" path="res://Fighters/Shared/Inputs/14_Input_5D.tres" id="1_sqsel"]
+
+[resource]
+script = ExtResource("1")
+MoveName = "j.5D"
+MoveState = 56
+Inputs = ExtResource("1_sqsel")
+Priority = 5
+MoveEnd = 2
+CanCancelTo = null
+VariablesRequirement = null
+VariablesChange = null
+CanBeOverrided = true
+
+IgnoreSelf = false
+IgnoreSamePriority = false
+AcceptNullStates = true
+AcceptCombatStates = true
+UseOnAir = true
+
+Runtime: D in the air does an attack with j.5C’s animation.
+
+Changed moves
+
+Fighters/Kaede/Moves/28_Kaede_BC.tres
+
+
+diff
+@@ -1,7 +1,7 @@
+ [gd_resource type="Resource" script_class="MoveSettings" format=3 uid="uid://dvtpcx44dk545"]
+ 
+ [ext_resource type="Script" uid="uid://dpgs1fcn5u351" path="res://Scripts/SakugaEngine/Resources/MoveCancelSettings.cs" id="1_ly57l"]
+-[ext_resource type="Resource" uid="uid://dovk6n76rc55h" path="res://Fighters/Shared/Inputs/22_Input_BC.tres" id="1_up8bs"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Forward_C.tres" id="1_up8bs"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_k2d6q"]
+ 
+ [sub_resource type="Resource" id="Resource_kd4e3"]
+
+Runtime: forward+C starts the charge.
+
+Fighters/Kaede/Moves/29_Kaede_BC_seq1.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://bja7x262w5nw7"]
+ 
+-[ext_resource type="Resource" uid="uid://brpwt20vo7l6k" path="res://Fighters/Shared/Inputs/26_Input_]BC[.tres" id="1_wkqe3"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Release_C.tres" id="1_wkqe3"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_r4pf5"]
+ 
+ [resource]
+
+Runtime: releasing C early gives the first charge level.
+
+Fighters/Kaede/Moves/30_Kaede_BC_seq2.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://6f6j1xt7lxvl"]
+ 
+-[ext_resource type="Resource" uid="uid://brpwt20vo7l6k" path="res://Fighters/Shared/Inputs/26_Input_]BC[.tres" id="1_fch2n"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Release_C.tres" id="1_fch2n"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_4gevo"]
+ 
+ [resource]
+
+Runtime: releasing C mid-charge gives the second level.
+
+Fighters/Kaede/Moves/31_Kaede_BC_seq3.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://bhj8sjd3ddmqc"]
+ 
+-[ext_resource type="Resource" uid="uid://brpwt20vo7l6k" path="res://Fighters/Shared/Inputs/26_Input_]BC[.tres" id="1_ldxl2"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Release_C.tres" id="1_ldxl2"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_sgxi1"]
+ 
+ [resource]
+
+Runtime: releasing C late gives the third level.
+
+Fighters/Kaede/Moves/32_Kaede_AB.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://bnfhkvd5c8603"]
+ 
+-[ext_resource type="Resource" uid="uid://w0r203fl4j14" path="res://Fighters/Shared/Inputs/23_Input_AB.tres" id="1_ddm8b"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Forward_D.tres" id="1_ddm8b"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="3_nmv3c"]
+ 
+ [resource]
+@@ -13,6 +13,7 @@ ExtraVariablesRequirement = null
+ ExtraVariablesChange = null
+ MoveEnd = 2
+ Priority = 6
++DistanceArea = Vector2i(0, 10000)
+ IgnoreSamePriority = false
+ AcceptNullStates = true
+ AcceptCombatStates = true
+
+Runtime: forward+D throws when in range and otherwise falls through to 5D.
+
+Fighters/Kaede/Moves/33_Kaede_236A.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" format=3 uid="uid://dnlvmw48b16sg"]
+ 
+-[ext_resource type="Resource" uid="uid://cxbefdoq5df5p" path="res://Fighters/Shared/Inputs/19_Input_236A.tres" id="1_g7fx1"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/E.tres" id="1_g7fx1"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_ru1rl"]
+ 
+ [resource]
+
+Runtime: E gives the projectile.
+
+Fighters/Kaede/Moves/34_Kaede_236B_1.tres
+
+
+diff
+@@ -1,7 +1,7 @@
+ [gd_resource type="Resource" script_class="MoveSettings" format=3 uid="uid://cqd6owm5o4yay"]
+ 
+ [ext_resource type="Script" uid="uid://dpgs1fcn5u351" path="res://Scripts/SakugaEngine/Resources/MoveCancelSettings.cs" id="1_6wqgw"]
+-[ext_resource type="Resource" uid="uid://dnsaxvbcfkp5k" path="res://Fighters/Shared/Inputs/19_Input_236B.tres" id="1_yvj64"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Forward_E.tres" id="1_yvj64"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_6ggql"]
+ 
+ [sub_resource type="Resource" id="Resource_2qo6s"]
+@@ -24,7 +24,7 @@ MoveState = 63
+ Inputs = ExtResource("1_yvj64")
+ Priority = 7
+ MoveEnd = 2
+-CanCancelTo = Array[Object]([SubResource("Resource_2qo6s"), SubResource("Resource_v5ess")])
++CanCancelTo = Array[Object]([SubResource("Resource_v5ess"), SubResource("Resource_2qo6s")])
+ VariablesRequirement = null
+
+ VariablesChange = null
+ CanBeOverrided = true
+
+Runtime: forward+E starts the rekka, and the super cancel is checked before the follow-up.
+
+Fighters/Kaede/Moves/35_Kaede_236B_2.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" format=3 uid="uid://17nydissovtx"]
+ 
+-[ext_resource type="Resource" uid="uid://dnsaxvbcfkp5k" path="res://Fighters/Shared/Inputs/19_Input_236B.tres" id="1_j8o1w"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/E.tres" id="1_j8o1w"]
+ [ext_resource type="Script" uid="uid://dpgs1fcn5u351" path="res://Scripts/SakugaEngine/Resources/MoveCancelSettings.cs" id="1_ymqq2"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_fx161"]
+
+Runtime: E again continues the rekka.
+
+Fighters/Kaede/Moves/36_Kaede_236B_3.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://ds7v65wp010cw"]
+ 
+-[ext_resource type="Resource" uid="uid://dnsaxvbcfkp5k" path="res://Fighters/Shared/Inputs/19_Input_236B.tres" id="1_fpyev"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/E.tres" id="1_fpyev"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_8ggr6"]
+ 
+ [resource]
+
+Runtime: a third E finishes the rekka.
+
+Fighters/Kaede/Moves/37_Kaede_623C.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://d05yefknp8o8a"]
+ 
+-[ext_resource type="Resource" uid="uid://ceak3kopd0qqb" path="res://Fighters/Shared/Inputs/24_Input_623C.tres" id="1_34peo"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Down_E.tres" id="1_34peo"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_j4eds"]
+ 
+ [resource]
+
+Runtime: down+E in the air gives the dive kick.
+
+Fighters/Kaede/Moves/38_Kaede_236BC.tres
+
+
+diff
+@@ -1,6 +1,6 @@
+ [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://cp44wcvfgrkue"]
+ 
+-[ext_resource type="Resource" uid="uid://gqj3r3ub5wjc" path="res://Fighters/Shared/Inputs/25_Input_236BC.tres" id="1_tyncq"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Back_E.tres" id="1_tyncq"]
+ [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_ksgc6"]
+ 
+ [resource]
+@@ -8,7 +8,7 @@ script = ExtResource("2_ksgc6")
+ MoveName = "236BC"
+ MoveState = 68
+ Inputs = ExtResource("1_tyncq")
+-SuperGaugeRequired = 5000
++SuperGaugeRequired = 10000
+ CanCancelTo = null
+ ExtraVariablesRequirement = null
+
+ ExtraVariablesChange = null
+
+Runtime: back+E fires the super only with a full meter. It cost half a bar before, so restore 5000 if that’s what you meant.
+
+Fighters/Kaede/Moves/18_Kaede_5A.tres
+
+
+diff
+@@ -60,7 +60,7 @@ MoveState = 48
+ Inputs = ExtResource("1_el463")
+ Priority = 5
+ MoveEnd = 2
+-CanCancelTo = Array[Object]([SubResource("Resource_cpbnt"), SubResource("Resource_gac08"), SubResource("Resource_khioq"), SubResource("Resource_atndp"), SubResource("Resource_63y75"), SubResource("Resource_4hq8l"), SubResource("Resource_4skw2")])
++CanCancelTo = Array[Object]([SubResource("Resource_cpbnt"), SubResource("Resource_gac08"), SubResource("Resource_khioq"), SubResource("Resource_atndp"), SubResource("Resource_63y75"), SubResource("Resource_4skw2"), SubResource("Resource_4hq8l")])
+ VariablesRequirement = null
+ VariablesChange = null
+ CanBeOverrided = true
+
+Runtime: forward+E out of 5A gives the rekka, not the projectile.
+
+Stance, recovery and cancel priority
+
+Fighters/Kaede/Stances/Kaede_Stance_Main.tres
+
+Moves are checked from the end of the list, so the throw is listed a second time after the D normals. Otherwise 5D would take forward+D.
+
+
+diff
+@@ -42,9 +42,12 @@
+ [ext_resource type="Resource" uid="uid://ds7v65wp010cw" path="res://Fighters/Kaede/Moves/36_Kaede_236B_3.tres" id="37_t24cr"]
+ [ext_resource type="Resource" uid="uid://d05yefknp8o8a" path="res://Fighters/Kaede/Moves/37_Kaede_623C.tres" id="38_ikbmw"]
+ [ext_resource type="Resource" uid="uid://cp44wcvfgrkue" path="res://Fighters/Kaede/Moves/38_Kaede_236BC.tres" id="39_7g1w4"]
+-[ext_resource type="Resource" uid="uid://w0r203fl4j14" path="res://Fighters/Shared/Inputs/23_Input_AB.tres" id="43_3wthg"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Forward_D.tres" id="43_3wthg"]
+ [ext_resource type="Resource" uid="uid://cv1xrjryf27gp" path="res://Fighters/Kaede/Moves/39_Kaede_Recovery_Ground.tres" id="43_r7wbv"]
+ [ext_resource type="Resource" uid="uid://dhxwyuitmqpdd" path="res://Fighters/Kaede/Moves/40_Kaede_Recovery_Air.tres" id="44_v6qio"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Moves/Kaede_5D.tres" id="45_5d"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Moves/Kaede_j_5D.tres" id="46_j5d"]
++[ext_resource type="Resource" path="res://Fighters/Kaede/Moves/Kaede_2D.tres" id="47_2d"]
+ 
+ [sub_resource type="Resource" id="Resource_rn7us"]
+ script = ExtResource("2_d5xpn")
+@@ -82,7 +85,7 @@ metadata/_custom_type_script = "uid://d0re6r8d145i6"
+ script = ExtResource("9")
+
+ IsDamagePersistent = true
+ IsRoundPersistent = true
+-Moves = Array[Object]([ExtResource("1_8fbso"), ExtResource("2_2lsvi"), ExtResource("3_6kbo2"), ExtResource("4_tbqt5"), ExtResource("5_73twn"), ExtResource("6_6ue60"), ExtResource("7_6m2w4"), ExtResource("8_yqhy4"), ExtResource("9_euwau"), ExtResource("10_wd1qc"), ExtResource("11_ukwti"), ExtResource("11_67cbe"), ExtResource("12_7ub3m"), ExtResource("13_my6eh"), ExtResource("14_1y84m"), ExtResource("15_d1exm"), ExtResource("17_ac1gc"), ExtResource("18_ms8a6"), ExtResource("18_l7ox0"), ExtResource("19_do64y"), ExtResource("20_2lesk"), ExtResource("21_kox32"), ExtResource("22_j4ow5"), ExtResource("23_w3q8g"), ExtResource("24_r1o0n"), ExtResource("25_wm31i"), ExtResource("26_whrma"), ExtResource("27_u6dhq"), ExtResource("29_s04dg"), ExtResource("30_qxr8y"), ExtResource("31_cxwv4"), ExtResource("32_32yfm"), ExtResource("33_wutca"), ExtResource("34_ilijk"), ExtResource("35_8yr8l"), ExtResource("36_3jsdh"), ExtResource("37_t24cr"), ExtResource("38_ikbmw"), ExtResource("39_7g1w4"), ExtResource("43_r7wbv"), ExtResource("44_v6qio")])
++Moves = Array[Object]([ExtResource("1_8fbso"), ExtResource("2_2lsvi"), ExtResource("3_6kbo2"), ExtResource("4_tbqt5"), ExtResource("5_73twn"), ExtResource("6_6ue60"), ExtResource("7_6m2w4"), ExtResource("8_yqhy4"), ExtResource("9_euwau"), ExtResource("10_wd1qc"), ExtResource("11_ukwti"), ExtResource("11_67cbe"), ExtResource("12_7ub3m"), ExtResource("13_my6eh"), ExtResource("14_1y84m"), ExtResource("15_d1exm"), ExtResource("17_ac1gc"), ExtResource("18_ms8a6"), ExtResource("18_l7ox0"), ExtResource("19_do64y"), ExtResource("20_2lesk"), ExtResource("21_kox32"), ExtResource("22_j4ow5"), ExtResource("23_w3q8g"), ExtResource("24_r1o0n"), ExtResource("25_wm31i"), ExtResource("26_whrma"), ExtResource("27_u6dhq"), ExtResource("29_s04dg"), ExtResource("30_qxr8y"), ExtResource("31_cxwv4"), ExtResource("32_32yfm"), ExtResource("33_wutca"), ExtResource("34_ilijk"), ExtResource("35_8yr8l"), ExtResource("36_3jsdh"), ExtResource("37_t24cr"), ExtResource("38_ikbmw"), ExtResource("39_7g1w4"), ExtResource("43_r7wbv"), ExtResource("44_v6qio"), ExtResource("45_5d"), ExtResource("46_j5d"), ExtResource("47_2d"), ExtResource("33_wutca")])
+ HitReactions = PackedInt32Array(17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 61)
+ BlockReactions = Array[Object]([SubResource("Resource_rn7us"), SubResource("Resource_3wthg"), SubResource("Resource_r7wbv")])
+ ThrowEscapeInput = ExtResource("43_3wthg")
+
+Runtime: the D normals are live, and throw escape is forward+D.
+
+Fighters/Shared/Inputs/26_Input_5X.tres
+
+
+diff
+@@ -32,7 +32,15 @@ script = ExtResource("2_p25g0")
+ Inputs = Array[Object]([SubResource("Resource_kiuox")])
+ metadata/_custom_type_script = "uid://ce6shsv0dij5v"
+ 
++[sub_resource type="Resource" id="Resource_d_btn"]
++script = ExtResource("1_e2rdm")
++Buttons = 8
++
++[sub_resource type="Resource" id="Resource_d_opt"]
++script = ExtResource("2_p25g0")
++Inputs = Array[Object]([SubResource("Resource_d_btn")])
++
+ [resource]
+ script = ExtResource("3_kiuox")
+-ValidInputs = Array[Object]([SubResource("Resource_4uo5i"), SubResource("Resource_p25g0"), SubResource("Resource_m5hto")])
++ValidInputs = Array[Object]([SubResource("Resource_4uo5i"), SubResource("Resource_p25g0"), SubResource("Resource_m5hto"), SubResource("Resource_d_opt")])
+
+ AbsoluteDirection = true
+
+Runtime: air and ground recovery also accept D.
+
+Scripts/SakugaEngine/Components/StanceManager.cs
+
+
+diff
+@@ -126,6 +126,8 @@ namespace SakugaEngine
+             foreach (MoveCancelSettings cancel in currentMove.CanCancelTo)
+             {
+                 if (!CheckCancelConditions(cancel)) continue;
++                //A cancel must not replace a higher priority move that is already buffered (super over projectile)
++                if (BufferedMove >= 0 && GetBufferedMove().Priority > GetMove(cancel.MoveIndex).Priority) continue;
+                 if (!CheckMoveConditions(cancel.MoveIndex)) continue;
+                 if (_owner.Inputs.CheckMotionInputs(GetMove(cancel.MoveIndex).Inputs, _owner.InputSide(GetMove(cancel.MoveIndex).SideCheck)))
+                 {
+
+Runtime: back+E during 5A keeps the super buffered instead of swapping it for the projectile. It fires after 5A if 5A ends within the 10-frame buffer.
+
+
+Batch2 part2
+PATCH
+
+
+
+
+
+
+just now
+4:10 AM
+Claude works directly with your codebase
+Install
+
+
+
+
+
+
+
+
+
+

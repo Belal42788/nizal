@@ -1,0 +1,123 @@
+Claude's answer to batch 1, copied verbatim from the conversation.
+Conversation: https://claude.ai/chat/f69e7be1-c700-4888-91ec-a9257ae3c0d5
+Taken 13 December 2026, 9:39 PM EET. The answer was one message.
+
+------------------------------------------------------------
+
+Batch 1, part 1 of 1. Written against 9498cab and checked against the Godot 4.7.2 export source. I haven’t run an export with it.
+
+Item 1: Android export fixes (includes item 3)
+
+export_presets.cfg (new file)
+
+
+ini
+[preset.0]
+
+name="Android"
+platform="Android"
+runnable=true
+advanced_options=false
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path="nizal-debug.apk"
+patches=PackedStringArray()
+encryption_include_filters=""
+encryption_exclude_filters=""
+seed=0
+
+encrypt_pck=false
+encrypt_directory=false
+script_export_mode=2
+
+[preset.0.options]
+
+gradle_build/use_gradle_build=false
+architectures/armeabi-v7a=false
+architectures/arm64-v8a=true
+architectures/x86=false
+architectures/x86_64=false
+version/code=1
+version/name="0.1.0"
+package/unique_name="com.bilalabdelnasser.nizal"
+package/name="Nizal"
+package/signed=true
+
+screen/immersive_mode=true
+screen/edge_to_edge=false
+
+Runtime: produces an arm64 app labelled Nizal; the debug keystore comes from each machine’s Godot editor settings.
+
+.gitignore
+
+
+diff
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,7 +4,6 @@
+ # Godot-specific ignores
+ .import/
+ export.cfg
+-export_presets.cfg
+ 
+ # Imported translations (automatically generated from CSV files)
+ *.translation
+
+Runtime: nothing changes, but without this the new preset is silently left out of commits.
+
+Sakuga Engine.csproj
+
+
+diff
+--- a/Sakuga Engine.csproj
++++ b/Sakuga Engine.csproj
+@@ -1,6 +1,6 @@
+ <Project Sdk="Godot.NET.Sdk/4.7.2">
+   <PropertyGroup>
+-    <TargetFramework>net8.0</TargetFramework>
++    <TargetFramework>net9.0</TargetFramework>
+     <EnableDynamicLoading>true</EnableDynamicLoading>
+     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+     <RootNamespace>SakugaEngine</RootNamespace>
+
+Runtime: the game builds for .NET 9, which the non-Gradle Android template requires.
+
+project.godot
+
+
+diff
+--- a/project.godot
++++ b/project.godot
+@@ -579,3 +579,4 @@
+ 
+ renderer/rendering_method="gl_compatibility"
+ renderer/rendering_method.mobile="gl_compatibility"
++textures/vram_compression/import_etc2_astc=true
+
+Runtime: textures are also imported in the mobile format, so Android export no longer refuses.
+
+Item 2: UseLAN in GM_Versus, not written
+
+It would show the panel, but the panel can’t connect two phones:
+
+Typed addresses are ignored. In Scripts/PleaseResync/Godot/ConnectionUI.cs, CreateAddressesList and CreatePortsList read the text fields and discard the result. Every address becomes 127.0.0.1, and the ports stay at their defaults.
+It would cover the CPU match. Versus starts a local match automatically, and the panel is visible by default on top of it.
+
+It also adds online UI to an offline milestone. Fix the two functions in the phase 2 batch and enable the panel then.
+
+Item 3: package id
+
+export_presets.cfg, already in the file above
+
+
+ini
+package/unique_name="com.bilalabdelnasser.nizal"
+
+Runtime: Android installs and identifies the app under this id.
+
+Item 4: landscape, fullscreen, hidden bars, no further change needed
+
+At 9498cab, Godot’s default orientation is already landscape. The preset’s screen/immersive_mode=true, also the default, starts the app fullscreen with system bars hidden. If you want the screen to flip when the phone is turned the other way round, add window/handheld/orientation=4 under [display] in project.godot.

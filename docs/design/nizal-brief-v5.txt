@@ -1,0 +1,510 @@
+PLAN AND PHASES
+================
+
+This document is for milestone 1 only. The rest of the game is listed here so nothing gets built out of order, but none of it is in scope now.
+
+Phase 0, now: hand this brief to the developer. Nothing else is blocked on anything.
+Phase 1: the game runs on an Android phone with our touch controls, one character slot we can drop art into, and the CPU opponent, and a recorded match replays identically on two different phones. This is the whole of milestone 1.
+Phase 2: a private room. Epic Online Services P2P through the EOSG GDExtension, with Device ID login, a six-character room code, and the Android build that carries it. Named here so the code is written with it in mind, not built yet.
+Phase 3: content. Two characters and two stages to start, then the rest of the roster. The art pipeline is described in section 5 and is designed so this needs no code.
+Phase 4: the finish. Title screen, logo, app icon, sound, and the small things that make a match feel finished.
+
+Being worked on separately and deliberately not in this brief: the logo, the character art, the stage art, and the roster of ten friends. Those are art and naming decisions that run alongside the code and must not delay it.
+
+
+
+The game is called Nizal (نزال). Use that name in the title screen and any placeholder text. The Android package id is com.bilalabdelnasser.nizal, explained in Milestone 1, and it cannot change once the app is on Google Play.
+
+
+SAKUGA ENGINE BRIEF FOR CLAUDE
+
+WHAT WE ARE BUILDING
+
+A 2D pixel art fighting game in the style of Tekken, with our own characters, our own stages and our own interface, all in an old Islamic art world. Android only. No browser build. There is no separate LAN mode; same-Wi-Fi play uses the existing IP and port screen inside Online. Two modes: offline against the CPU, and online in private rooms. Online is the part that matters most, because that is how the group will actually play it. Milestone 1 below delivers the offline part only.
+
+THE BASE
+
+Sakuga Engine, MIT licensed, github.com/NoisyChain/Sakuga-Engine, commit 9498cab from 27 November 2026. It is a Godot 4.7.2 .NET project written entirely in C#, no GDScript, with rollback netcode bundled in the repo (PleaseResync plus LiteNetLib). The toolchain we use is the Godot 4.7.2 .NET build with .NET SDK 9, JDK 17 and Android SDK 34.
+
+What we already proved on this machine, so you do not have to redo it:
+
+- The project imports clean, 427 assets, no errors, and dotnet build is clean with 0 warnings and 0 errors.
+- It plays. Two characters ship with it: Kaede, the example fighter with two palettes, and Dummy, a training dummy with four skins. Two stages ship with it.
+- The CPU works. AIBrain is a real rule based AI driven by data resources. In a live match it walked in, threw, attacked and pressured a standing opponent.
+- Rollback netcode works. We ran two instances in one match on the same machine and both screens showed identical state, with rollback events logged when input arrived late. That proves the loop on one machine only; see DETERMINISM, PROVED NOT ASSUMED below for what it does not prove.
+- An Android debug APK builds and verifies: 123 MB, arm64-v8a, signed, minSdk 24, targetSdk 36.
+
+Three fixes it took to get that APK. Apply them and do not rediscover them:
+
+1. The repo has no export_presets.cfg at all. Create an Android preset.
+2. The csproj targets net8.0 but the 4.7.2 Android export template only accepts net9.0. The error is "C# project targets 'net8.0' but the export template only supports 'net9.0'". Retarget the project to net9.0 and build with .NET SDK 9.
+3. ETC2/ASTC texture compression is off and Android export refuses without it. Set rendering/textures/vram_compression/import_etc2_astc to true.
+
+MILESTONE 1, ONLY THIS
+
+The game runs on an Android phone, landscape locked, with our touch controls, offline against the CPU, with one character slot our artists can drop art into. Nothing else. This list is the whole of it; anything not on it waits.
+
+In:
+
+- The Android export with the three fixes below, landscape locked, fullscreen, system bars hidden.
+- The touch d-pad and five buttons, using the map below.
+- Touch operation of every screen from launch to rematch, pause included.
+- Offline against the CPU, Medium difficulty only.
+- One art slot: a copy of Kaede's data with swappable art, used by both sides in two palettes.
+- One existing stage and the existing audio.
+- Best-of-three rounds.
+- The name Nizal as text on the title screen.
+- The CPU special changes described below.
+- The replay and determinism test described below.
+- Hitstop as the appendix gives it: light 3, medium 4, heavy 5, projectile 1, counter and super 8, block about half.
+- The input buffer and the touch rules from the appendix: a 10-frame buffer, the button sizes, the multi-touch test.
+- The camera tuned, not rebuilt.
+- The HUD laid out for phones: health, meter, timer, rounds and portraits, with the safe-area inset.
+
+Out, explicitly:
+
+- Online play, the lobby, EOS, the handshake, the fake in-memory adapter.
+- New shake, sparks and pushback tuning (appendix 2).
+- The frame data table (appendix 5). Changed moves keep their source move's values, and the new D moves copy C's.
+- Fairness tuning (appendix 6).
+- The delayed damage bar and the input history display (appendix 8).
+- Onboarding and training (appendix 9).
+- The rematch speed target and the finishing details (appendix 10).
+- The logo, the final art, the second character, and the other CPU difficulties.
+
+Controls, exactly as settled:
+
+- Landscape locked, fullscreen, system bars hidden.
+- Fixed d-pad bottom left. Four directions. Diagonals come from holding two directions, no separate diagonal buttons.
+- Four attack buttons bottom right in a 2x2 grid: left punch top left, right punch top right, left kick bottom left, right kick bottom right.
+- One smaller special button, separate from the 2x2.
+- No block button. Blocking is holding away from the opponent, which the engine already does.
+
+The five buttons, and what each one does:
+
+- A, left punch: 5A, 2A, j.A.
+- B, right punch: 5B, 2B, j.B, and the dash attack 66B.
+- C, left kick: 5C, 2C, j.C. Forward+C is the charge move, hold and release.
+- D, right kick: 5D, 2D, j.D, three new moves that reuse C's animations at first. Forward+D in range is the throw and the throw escape.
+- E, special: neutral is the projectile, forward is the rekka with E for follow-ups, down is the anti-air, and back with a full meter is the super.
+
+Back takes priority over down when the meter is full. Back+E without a full meter gives the neutral special, and down-back without one gives the anti-air. Air and ground recovery accept any of A to D.
+
+The alternative, and why it loses: keep Kaede's motion specials on A, B and C, and use E for the charge move, forward+E for the throw, and back+E for the super. It loses because nobody should be doing quarter circles or dragon punches on glass.
+
+Screen layout:
+
+- HUD band across the top: two health bars, portraits, round timer, meter bars.
+- Floor line at 66 percent of screen height, about 130 px from the bottom on a 390 px screen, so feet and low attacks clear the thumb zone.
+- Camera keeps both fighters inside the middle 60 percent of the screen width.
+
+Touch has to feed the same per-frame ushort the keyboard feeds. In the engine, GameManager packs that ushort per player every frame from Godot input actions named with a device prefix, k1, k2, j1 or j2, plus _up, _down, _left, _right and _face_a through _face_h. That ushort is the rollback input, so touch must end up in those same bits, either by pressing those Godot actions from the touch layer or by replacing the read function. Do not add a second input path beside it. The CPU bypasses it and writes straight into input history. There is no touch code in the repo, so this part is new work.
+
+Map the five touch buttons onto the engine's face buttons like this: left punch to face_a, right punch to face_b, left kick to face_c, right kick to face_d, special to face_e. face_f stays unused. Character data is then authored only against A to E, and no move may require two attack buttons at once.
+
+The package id is com.bilalabdelnasser.nizal. Reverse-domain form, lowercase ASCII, tied to a person rather than to the engine, and it cannot change once the app is on Google Play. If we own a domain, that replaces the name.
+
+CPU SPECIALS, SO THE CPU CAN USE THE FULL MOVESET
+
+AIBrain.GenerateInput maps only FACE_A to FACE_D, so the CPU can never press E. Four changes, all small:
+
+- Code: in AIBrain.GenerateInput, add the FACE_E mapping beside A to D. Nothing else in AIBrain changes.
+- Action data: in Kaede_AIData.tres, replace the motion sequences for the projectile, rekka, anti-air and super with direction plus E and a release, and add a charge action.
+- Cleanup: action 15 (A+B) currently serves as the throw escape and both recoveries. Make throw escape forward+D and point both recoveries at 5A.
+- Behaviour: add the anti-air, super and charge actions to Kaede_AI_Medium.tres, with the meter condition on the super.
+
+About half a day including testing. The code itself is minutes.
+
+
+DETERMINISM, PROVED NOT ASSUMED
+
+The determinism test, as numbered steps:
+
+1. Give the CPU its own random generator, so turning it off does not shift the game's random sequence.
+2. Install the same APK on both phones.
+3. On phone A, play a full CPU match with fixed characters, palettes, stage and settings.
+4. Log a header (build version, data hash, settings), then for every tick both players' final inputs and a hash of SaveState(). Capture the CPU's input as it enters history.
+5. Replay the file on phone A with the CPU off, feeding both players from the log. All hashes must match.
+6. Copy the file to phone B with adb.
+7. Replay it on phone B with the CPU off and compare every tick.
+8. On any mismatch, stop and report the first differing tick, fix it, and rerun from step 3.
+9. Record on B and replay on A.
+
+Pass: three full matches in each direction with no mismatch.
+
+Two phones: Bilal's own and one other from the group. If both are Adreno, borrow a Mali device for an hour; this is a replay comparison, not a play test.
+
+Why the earlier version of this section was wrong: recorded inputs lived only in memory, so they could not move between phones, the CPU bypassed the log, and AI state was not in the saved state. The steps above fix all three.
+
+
+
+MILESTONE 2, NAMED BUT NOT BUILT
+
+Private rooms for online play. Sakuga has no lobby. The Online button in MainMenu.tscn is disabled, and the lobby scene it points at, res://Scenes/Lobby.tscn, does not exist anywhere in the repo, even though the netcode underneath works when a match is started directly. So milestone 2 is not a server project, but it is more than one adapter and a room screen. It is all of these:
+
+- an EOS SessionAdapter, the data plane;
+- a room service beside it for create and join;
+- login, through EOS Connect with a Device ID, so no Epic account is needed;
+- the connection lifecycle, including disconnect handling;
+- a match-start handshake;
+- and the Android native build wiring that carries the whole thing.
+
+Sakuga already has the transport seam: SessionAdapter is a four-method interface (SendTo, ReceiveFrom, AddRemote, Close), with a LiteNetLib adapter and a raw UDP adapter sitting beside it, and PleaseResyncManager.cs carries a commented-out line, //adapter = new EOSSessionAdapter();. The EOS path was anticipated and never written.
+
+The route, settled:
+
+- Epic Online Services P2P through the EOSG GDExtension. Free, unreliable unordered packets, direct first through STUN and an Epic relay only when NAT blocks it. The plugin supports Godot 4.2+, but Android requires 4.5+, with a Gradle build and Android template changes. Our 4.7 meets the floor.
+- Pin an exact EOSG version. Version 2.3.1 fixed the plugin failing to load on Godot 4.7 and added 16 KB page support on Android, and the typed C# wrappers are recent work, so pin a version and do not float it. None of that proves the .NET Android export works, which is what the gate below is for.
+- Login is EOS Connect with a Device ID. No Epic account, and no Epic sign-in for the players.
+- The private room is a two-member lobby found by a random six-character code attribute. Not EOS invites: an invite targets a user ID, which is clumsy between anonymous device-ID players. Say plainly what a code is: private enough for friends, not real access control.
+- Connection lifecycle: create, join, ready, start, leave, a mid-match app close, and a join that fails with a reason a person can act on. Reconnect, or a clean forfeit, when the connection drops, because a phone call will drop it.
+- Keep the existing IP and port screen as the same-Wi-Fi and no-account path, and as the second implementation of the room service below.
+
+The three-day gate, run on real arm64 phones:
+
+- Day 1: the exported APK loads the plugin and initialises EOS from C#.
+- Day 2: Device ID login, join by code, packets both ways across two mobile carriers.
+- Day 3: ten minutes at 60 Hz with relays forced, then the app backgrounded and resumed.
+
+If day 1 fails and there is no clear fix, the route is dead. Do not start patching the C++ wrapper.
+
+The adapter boundary:
+
+- The four methods are the data plane, called only by PleaseResync.
+- A room service sits beside them for create and join, and a MatchLink carries the adapter, the local player index and the connection kind.
+- AddRemote takes an opaque peer handle, not an IP and a port.
+- Payload capped at 1170 bytes, the EOS limit.
+- Call EOS from one thread, and have Close end the match link rather than the whole EOS platform.
+- Nothing above sees an EOS type, an IPEndPoint or a plugin object. Nothing below sees game state or rollback logic, and the adapter never retries, reorders or makes anything reliable.
+
+The shape Claude gave us, to copy rather than reinvent:
+
+    interface IRoomService {
+        Task<string> CreateAsync();            // returns room code
+        Task<MatchLink> JoinAsync(string code);
+        event Action<MatchLink> PeerReady;     // host side
+        event Action<LinkLost> Lost;
+    }
+
+    record MatchLink(SessionAdapter Adapter, int LocalPlayer, ConnectionKind Kind);
+
+The handshake, which every transport uses, LAN included:
+
+- Build version and data hash checked, player order, seed, character and input delay fixed, both sides confirmed ready.
+- Sent reliably over lobby attributes, or acknowledged and resent, rather than adding a fifth adapter method.
+
+Add a fake in-memory adapter with configurable delay and loss now. It tests the boundary and gives repeatable bad-network matches. No plugin system and no transport negotiation; two implementations behind these interfaces are enough.
+
+Risks, stated as risks:
+
+- EOSG on Godot 4.7 .NET for Android is unproven. Its docs claim Godot 4.2+, its asset listing says 4.3, and we are on 4.7 with .NET on Android. The 2.3.1 fixes are encouraging and are not evidence for our export. This is the likeliest week to lose, so run the gate before building the room screen.
+- Relay location is Epic's choice, not ours. Their relays sit in AWS data centres picked by GEOIP DNS, so from Egypt the hop is likely Europe or the Gulf, tens of milliseconds worse than a direct connection, which in a fighting game is the difference between feeling local and feeling online. Force relays and measure median and worst-case round trip and loss, then compare a cheap VM in Frankfurt against one in the Gulf rather than assuming the Gulf is closer by network path.
+- No inbound port does not by itself force a relay. Hole punching fails mainly when the NAT maps ports differently per destination, so measure how often the carriers actually end up relayed instead of assuming mobile data always relays.
+
+Ruled out, so nobody revisits them:
+
+- Anything over TCP or WebSocket, including Nakama's relayed multiplayer: TCP stalls every frame behind a lost packet, which rollback cannot survive.
+- Photon: its 20 CCU free plan cannot be used for a commercial release, and its Godot product, Fusion, is state synchronisation rather than a rollback transport.
+- Steam Datagram Relay: there is no Steam client on Android, so the route does not exist for phones.
+- UPnP alone, and direct IP with no traversal: most routers have UPnP off, and phones on mobile data have no router to ask.
+
+Prediction rules for when it is built, so nobody invents a worse scheme:
+
+- Prediction repeats the last input and preserves held states. If the remote player is holding back to block, the prediction keeps them blocking. It never invents a new press.
+- Decaying a held input across several predicted frames, and capping prediction at about 100 to 150 ms, are options to test, not requirements. The 8 percent new-input rate that appears in the netcode writing is another game's measurement, not ours.
+- One measured delay constant, not two numbers. Test 0, 1 and 2 frames of input delay between two phones on the same Wi-Fi and 3 over mobile data, then keep whatever the test produced. Until then, start at 2 on a local network and 3 over the internet.
+
+It is out of scope for milestone 1. Do not build it early, but do not design the input layer in a way that makes it harder.
+
+CHARACTER CONTRACT
+
+This is the part our artists work to, so it has to be exact.
+
+A character is a folder under Fighters/<Name>/ containing:
+
+- <Name>_Profile.tres, a FighterProfile: FighterName, ShortName, Render, Portrait, VictoryRender, OnlineIcon, Bio, AutoStage, AutoBGM.
+- <Name>_Data.tres, a DataContainer: Profile, States array, Stances array, MaxHealth, MaxSuperGauge, Weight, MaxBurst, StartingBurst, BurstFillRate, PressureRange, BaseAttack, BaseDefense, CustomConstants, _aiData, Intros, Outros, VictoryPoses, DefeatPose.
+- States/, one FighterState per state: StateName, BaseStance, Type, AnimationData, TransitionEvents, OnEnterEvents, OnTickEvents, OnExitEvents, OnHitConfirmEvents, OnHitReactionEvents, AIFlags. The order of States inside the DataContainer is the state index. Every MoveSettings.MoveState and every event that jumps to a state refers to that index, so the order is part of the contract and must not be shuffled.
+- AnimationData/, one AnimationData per state animation: Duration in ticks, HitstunHold, Animations array, Hitboxes array, AttackProfiles array. Each entry in Animations is an AnimationSettings with AtFrame, AnimationGroup, SourceAnimation, Speed, Inverse, FrameStepping, LimitRange, AnimationRange and Offset. SourceAnimation is the name of an animation inside the character scene's AnimationPlayer. Duration is the length in ticks at 60 ticks per second.
+- Stances/, FighterStance: DefaultState, Moves array, HitReactions array, BlockReactions array, ThrowEscapeInput, GroundThrowEscapeState, AirThrowEscapeState.
+- Moves/, MoveSettings: MoveName, MoveState, MoveOverride, SideCheck, Inputs (a MotionInputs), FrameLimit, Priority, MoveEnd, MoveEndState, SuperGaugeRequired, BurstRequired, HealthRequired, DistanceArea, MinimumHeight, IsSequenceFromStates, IgnoreStates, CanCancelTo, plus the move flags. This is where an input becomes a move.
+- Hitboxes/, HitboxSettings: one Pushbox as a BoxShape with Center and Size, plus HitboxElement entries with Center, Size, HitboxType and SelectedAttackProfile. Shared presets live in Fighters/Shared/HitboxPresets.
+- Instances/, one scene per palette. The scene is a Node3D root holding Graphics/Mesh with a Sprite3D and an AnimationPlayer, plus Body, StateManager, StanceManager, Pool, AIBrain, Parameters and HitboxViewer. The cheap way to make one is to duplicate Kaede's scene, point it at the new DataContainer, and swap the textures and the animation library.
+- Sprites/, one PNG per frame.
+
+Adding a character to the game is one entry in Roster.tres, which is a FighterList: a FighterElement holding a Profile and a ColorPalettes array, where each ColorPaletteElement is a PaletteName plus the PackedScene from Instances/. The select screen reads Roster.tres directly, so a new entry shows up in the game with no code.
+
+What our art has to provide so it drops in with no code:
+
+- One PNG per frame, transparent background, no sprite sheets. Kaede has 328 frames.
+- A fixed canvas per character. Kaede's frames are 150 by 274 pixels. Keep that canvas if you can. If our frames are a different size, only two numbers change, the Sprite3D pixel_size (0.006 for Kaede) and the hitbox numbers, and neither is code.
+- Character drawn facing right, feet on the bottom edge of the canvas, body centred horizontally.
+- Consistent scale across characters. At that pixel_size Kaede is about 1.64 world units tall, and her idle pushbox is 5000 by 12500 engine units, where 10000 engine units is one world unit.
+- Each animation goes into the AnimationPlayer library under exactly the name used in AnimationSettings.SourceAnimation, for example Idle, 5A, 236A, Block_Air_Enter.
+- Palettes are separate scenes that reuse the same animation library with different textures. Two to four per character is plenty.
+
+For a first pass our artists do not need to author states or moves. The cheapest path that proves the pipeline is to take Kaede's whole data set, which is 76 states, 42 moves and 69 animation data files, and replace the art and the animation library. A character built from scratch needs at minimum idle, walk forward, walk back, crouch enter, crouch, uncrouch, jump neutral, jump forward, jump back, air dash forward, air dash back, falling, the three landings, the two ground dashes, ground hit weak, ground hit strong, crouch hit, air hit weak, air hit strong, the two spin reactions, knockdown and getup, the block states for high, low and air, and its own attacks.
+
+KNOWN GAPS TO FIX IN MILESTONE 1
+
+- Five of the six CPU difficulty behaviours are unwritten. Kaede_AIData.tres sets BehaviorMedium and leaves Beginner, Easy, Hard, Very Hard and Pro empty, and picking any of those throws a NullReferenceException at AIBrain.cs line 73. Either author the missing behaviours or lock the menu to Medium for now.
+- The Online, Arcade and Replay buttons in MainMenu.tscn are disabled, and res://Scenes/Lobby.tscn does not exist. Leave them disabled in milestone 1 and do not delete the netcode.
+- No export preset, the csproj targets the wrong framework for Android, and ETC2 compression is off, as listed above.
+
+HANDING IT BACK
+
+- One zip that unpacks over the project root, with no other changes.
+- A separate commit message file describing the work in plain sentences.
+- The exact commands you used to prove it: import headless, dotnet build, run the game, export the Android APK, verify the APK.
+- Report problems only. If something in the engine is broken or missing, say so and say exactly where it fails. Do not paper over it.
+- Do not change the character data format, the state indexing or the input action names. Our art pipeline is built on them.
+
+
+========================================================================
+APPENDIX: WHAT MAKES IT FEEL LIKE A FIGHTING GAME
+========================================================================
+
+What makes it feel like a fighting game
+
+An appendix to the Nizal brief, written for someone who has never built a game. Each section
+says what Sakuga Engine already gives us and what we have to add. Section 11 says where the
+sources disagree.
+
+1. Hitstop
+
+Hitstop is a freeze at the moment of contact: both fighters stop, the animation pauses, then
+play resumes. It is the cheapest weight in the genre, one timer and no art.
+
+Street Fighter 6 holds standing normals for 9 frames on a light (150 ms), 11 on a medium (183
+ms) and 13 on a heavy (217 ms), from the game's own frame data. At 60 frames a second, 9 frames
+is a sixth of a second: short enough to keep a match moving, long enough to read as a hit
+rather than a dropped frame.
+
+- Heavier hits freeze longer. The 4 frame gap between a light and a heavy is what reads as
+  weight, not the damage number.
+- Freeze both fighters. Freezing only the attacker feels absorbed; only the target makes the
+  swing look like it passed through.
+- Pause the animation, not only the movement. A sprite still cycling frames through the freeze
+  looks broken.
+- Never freeze with Engine.time_scale. A global time scale breaks the fixed 60 Hz tick and
+  rollback, which is the determinism the online mode depends on. Freeze the two fighters
+  through explicit simulation state and leave the tick, the networking and the UI running.
+- Stay under about 20 frames of freeze, or the game feels laggy and inputs queue behind it.
+- On block, freeze for about half as long.
+
+Sakuga gives us a Hitstop component on every fighter. Our earlier read of the code reported
+defaults of 10 ticks base and 14 on counter hit, 167 ms and 233 ms, which is already a heavy.
+Verify those two numbers in the code, and test them against a rollback state snapshot, before
+overriding anything.
+
+Where to start, as a hypothesis and not a citation: 3 frames on a light, 4 on a medium, 5 on a
+heavy, 1 on anything ranged, 8 on a super or a counter hit. Those come from a shipped pixel-art
+game, not from Street Fighter. Tune up only if hits read as lag on a phone. The direction is
+firm, that Sakuga's 10 and 14 come down; the exact curve is to be playtested.
+
+2. Shake, sparks, pushback
+
+Shake must not fight hitstop. Published budgets put it at 6 to 12 frames; use 4 to 8 on a
+normal hit and 10 to 12 on a super. Vlambeer's formula subtracts a fixed amount per frame and
+multiplies by 0.9 while above 10, so a shake of 20 dies in about 14 frames, a quarter of a
+second, which is the shape to copy. Keep amplitude under 1 percent of screen height, 4 px on a
+390 tall phone, or it reads as blur.
+
+Sparks mark the contact point, show the direction, and cover the frame where two sprites
+overlap badly. The usual budget is 3 to 6 frames of flash on the target, then 10 to 20 frames
+of spark, drawn where hitbox meets hurtbox and at least 32 px across on a 390 tall screen,
+since anything smaller reads as noise at arm's length.
+
+Pushback is spacing. On block, push the attacker back a little and the defender more, so a
+blockstring drifts apart and ends itself. With no pushback one player can hold block while the
+other repeats a single move forever. Light hits push about a third of a body width, heavies
+close to a full one.
+
+Sakuga gives us Knockback and Bounce, push values per hitbox, and a Spawnables folder with a
+pool, so effects are data. Camera and character shake actions exist, but the camera shake action is empty. We fill that action in with per-move amplitude, and add spark art per hit strength.
+
+3. Input and the buffer
+
+A buffer is how long the game remembers a press made slightly early. Without one, a follow-up
+pressed 3 frames before recovery ends does nothing and the game feels dead.
+
+Tekken's buffer is 8 frames, 6 at round start. Use 10: touch is the only control scheme we ship, so tune for it. Below 6 feels strict, above 12 fires moves the player did not mean. Nizal has no motion inputs, so the buffer only has to carry single presses and their direction; that is why 10 frames is enough and 15 is not needed.
+
+4. Touch is not a pad
+
+A pad and a keyboard give every press a physical edge. Glass does not, so players tap late, tap
+twice and slide off. Three consequences:
+
+- Buffer longer on touch. Start at 10 frames; 6 on a phone feels broken.
+- Hit areas generous, not just the art. Apple asks 44 points, Google 48 dp. Our layout uses 52
+  px attack buttons with 10 px gaps and 48 px direction zones inside a 132 px pad, measured
+  against shipping mobile fighters.
+- No move may need two attack buttons at once, because one thumb cannot hold two reliably. That
+  is the real argument for four buttons: four attacks plus special is what two thumbs cover.
+
+In numbers, a 52 px button on a 390 tall screen is already near the floor of comfortable. Six
+in the same 114 px footprint means about 31 px each, under both platform minimums, so the
+cluster has to grow up into the arena.
+
+- Block is the movement thumb holding away from the opponent, as above. It must never need a
+  second thumb, because one thumb cannot hold block and press an attack at the same time.
+- Test the whole scheme with simultaneous touches on a small phone: a direction, two attacks
+  and a held block at once. Log every dropped touch.
+
+Sakuga gives us one ushort per player per frame, packed from named actions face_a to face_h,
+which is exactly what the rollback netcode sends, plus the last 16 input changes, each with its duration. It has no touch
+code. We add a touch layer writing into that same ushort, mapping our five buttons to face_a to
+face_e.
+
+5. Frame data for people who do not want frame data
+
+Every move is three numbers. Startup is the number of frames before the first active frame, so
+4 startup means four frames of waiting and the hitbox appears on frame 5. Active is how long
+the hitbox is out. Recovery is dead time after, when you cannot block. State that convention
+once and use it everywhere: the other convention, writing startup as the frame the move hits,
+is one off and it causes silent bugs in every table built from it. A reference jab is 4
+startup, 3 active, 6 recovery: dangerous for 3 frames, helpless for 6.
+
+Two numbers describe the other player. Hitstun is how long they cannot act after a hit,
+blockstun the same on block. Frame advantage is their stun minus your remaining recovery:
+positive means you act first. A move at minus 6, blocked by someone whose fastest attack is 4
+frames, is punished every time. That is what makes a move safe or unsafe, and it is the whole
+basis of pressure.
+
+Sakuga gives us tick durations per state, frame limits per move, hitbox and pushbox resources,
+combo proration and a combo counter. Missing is authored data: every move needs real startup,
+active, recovery, hitstun and blockstun. Nothing in the engine makes those numbers sensible.
+Scope the table before writing it: about 48 rows for two characters, 24 each, made of 12 normals, 1 dash attack, 10 special and super entries, and 1 throw.
+
+6. Fair, not cheap
+
+A move feels cheap when the player cannot see it coming or cannot answer it.
+
+- Human reaction is an estimate, not a rule. 200 ms, about 12 frames, is the usual figure for a
+  simple reaction, and 20 frames or more when the player is choosing between options. Real
+  reaction depends on the animation, how clear the tell is, how many options are on the table
+  and the display latency. Treat 12 and 20 as starting design estimates and measure telegraph-
+  to-impact with real players before calling a move reactable or unreactable. Until then,
+  anything under 12 frames is a poke with light damage.
+- Unsafe moves must look unsafe: long recovery, big pose, visible whiff.
+- Hitstun should decay inside a combo, and decay is only half of what ends a loop. Pair it with
+  pushback, then test that a repeating loop actually drops: either the pushback walks the
+  attacker out of range or the decayed hitstun falls below the next move's startup. A decay
+  value nobody tested is not an anti-infinite.
+- Damage scaling is 100, 100, 80, 60, 40, 20 percent per hit, with a hard floor at 20 percent.
+  The floor is the part that matters: it keeps short combos worth learning and stops one long
+  combo erasing a health bar.
+- Do not import a universal fastest normal. Set each character's fastest normal from that
+  character's own advantage, recovery and pushback, then test that every character can escape
+  pressure.
+- An invincible reversal needs a cost, usually meter, or it is the only correct answer.
+- Nothing hits behind the attacker without an animation that does that.
+
+7. Camera and framing
+
+The camera keeps both fighters readable and the distance between them honest. Pan to the
+midpoint, zoom out as they separate, never follow the player's character.
+
+Zoom limits matter more than the pan. Stop where each fighter is still 23 percent of screen height, about 90 px on a 390 tall screen, or the fight becomes two dots. Readability matters more than the extra zoom range.
+
+Sakuga gives us a 3D camera with billboarded sprites, which makes pan and zoom easier than a 2D
+camera, and a cap on how far apart fighters can walk. FighterCamera.cs already pans, zooms and clamps for two fighters; we only tune it, and add the shake from section 2.
+
+8. Reading the screen on a phone
+
+Thumbs own the bottom corners. The pad and the attacks both sit inside the bottom 130 px of a
+390 tall screen, so nothing readable goes in the bottom third.
+
+- Health bars about 38 percent of width each, in a 56 px band at the top, 14 percent of height:
+  wide enough to read a sliver, shallow enough not to shrink the arena.
+- Show damage twice, an instant drop and a slower bar behind it. The drop says it landed, the
+  drain says what it cost.
+- Timer digits at least 28 px tall, centred. Under 24 px is a squint at arm's length.
+- Read the safe area at runtime and inset 20 px. Corner anchored controls get clipped by
+  rounded corners and notches, and a notched phone in landscape loses one whole end.
+- Keep the HUD band off the arena; the floor line at 66 percent leaves room for heads and keeps feet above the thumbs.
+- Design for 21:9 at the widest and 4:3 on a tablet. All action stays inside 16:9, backgrounds
+  and cutscenes bleed out to both, and the HUD and the touch controls pin to the physical edges
+  rather than to the 16:9 box.
+
+Sakuga gives us HealthHUD, MetersHUD, RoundsCounter, ComboCounter and an input history widget
+as Control scripts. They are a desktop layout. We re-lay them for 390 tall and add the safe
+area inset, which the engine does not read.
+
+9. Onboarding someone who has never played a fighting game
+
+The first 60 seconds decide whether it is opened again. No menu, no logo, no character select:
+open in a fight with one instruction, tap the attack buttons. The first opponent walks forward
+slowly and attacks on a slow rhythm, so the player lands a hit within 10 seconds. A first hit
+is the tutorial.
+
+Blocking is what people quit over, because a new player loses to pressure they cannot name.
+Teach it in the fight: the third fight opens with one attack that gets blocked, and the first
+time the player takes three hits in a row, one line appears, hold away to block. One line,
+once, then gone. If it needs a paragraph, the mechanic is wrong.
+
+If we add an easier mode, it uses the same core inputs. It is onboarding, not a second control
+scheme; a mode with different buttons doubles the work and splits what players learn.
+
+Training is the reference tool, not the lesson: a dummy that stands, walks, blocks or attacks,
+infinite health and meter, and a frame display for the last move. Sakuga has a training entry
+as a game mode resource and an input history widget. The dummy settings and the frame display
+are ours.
+
+10. Prototype to a game people keep playing
+
+The gap is rarely content. It is finishing.
+
+- Rounds, best of three, with a short intro and a clear KO moment. Without rounds a match has
+  no shape and a comeback has nowhere to happen. Sakuga's round counter and match settings
+  carry this.
+- Rematch speed: KO to the next fight in under 6 seconds, one button, same characters. Long
+  result screens kill repeat play faster than any balance problem.
+- Character identity in three places: silhouette, walk, and one signature move with its own
+  timing. If two characters only swap palettes, players notice in the first minute.
+- Small things: a hit sound per strength, a victory pose, a stage that moves, names on health
+  bars, a pause that works, buttons that never mis-tap. That is what finished means to a
+  player.
+
+11. Where the sources disagree
+
+Hitstop length is the clearest disagreement. SF6's own data gives 9, 11 and 13 frames for
+light, medium and heavy. A general hit feedback guide gives 2 to 12 frames for any hit, and 2
+to 3 for a light against 8 to 12 for a heavy. The split is genre: short numbers come from
+action and mobile games where a hit is one of hundreds and speed matters, long ones from
+fighters where one hit decides a round. For a phone fighter the merged position after review is
+to start short, 3 to 5 frames for ordinary melee, and lengthen only if hits read as lag. That
+is the opposite of the first instinct, and it is a hypothesis to playtest, not a settled
+number. What is settled is that Sakuga's 10 and 14 are too heavy for a jab.
+
+Buffer length is settled at 10 frames. Tekken's documented buffer is 8, and beginner guides name 5 to 15 with no source; we take the longer end because touch is the only control scheme we ship.
+
+Phone HUD and control numbers are not documented anywhere we found. Our 52 px buttons, 56 px
+band and 38 percent bars come from measuring screenshots of shipping mobile fighters, so treat
+them as starting values to test on a real phone.
+
+Three more numbers are hypotheses rather than citations. The input delay constants in the phase
+2 section are a starting point to measure on real phones. The hitstop curve is a shipped
+indie's numbers, not Street Fighter's. And the 8 percent new-input rate that appears throughout
+the netcode writing is another game's measurement, not ours.
+
+Sources used
+
+Street Fighter 6 hitstop values: https://feelframes.dev/g/street-fighter-6-hit-stop
+Impact freeze, and the point that a connected hit converts leftover active frames into recovery:
+https://sonichurricane.com/?p=1043
+Hit feedback budgets for hitstop, flash, sparks, shake and knockback:
+https://gamedesignerx.com/blog/hit-feedback-in-frames-designing-impact-with-hit-stop-shake-and-knockback
+Input buffer length and motion windows: https://wavu.wiki/t/Input_buffer
+Startup, active, recovery, hitstun, blockstun and frame advantage, with a worked jab:
+https://streetfighter.io/dojo/frame-data/
+Screenshake formula: https://www.ladybenko.net/notes/screenshake/
+Touch target minimums: https://developer.apple.com/design/tips/ and
+https://support.google.com/accessibility/android/answer/7101858
+Game dev skill packs worth handing to a coding agent:
+https://github.com/gamedev-skills/awesome-gamedev-agent-skills and
+https://github.com/Xyloforge/claude-game-skills
+
+Two areas are still thin and need one more source each before phase 2: Android touch
+ergonomics beyond the 48 dp minimum, and rollback on mobile networks specifically, where
+jitter matters more than ping.

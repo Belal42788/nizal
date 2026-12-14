@@ -1,57 +1,142 @@
-# Sakuga-Engine
-Sakuga Engine is (another) fighting game engine project of mine. The goal is to make a simple and versatile framework to create my own anime fighting games.
-## Yeah, but why creating a new one?
-My previous attempt (AFF) was functional, but I made a lot of dumb decisions which made adding new features a pain in the ass... I'm making this one to remove as much tech debt from AFF I can and trying new ideas and be more thoughtful about how I make stuff.
-### And port it to Godot 4!
-Godot 3 lacks a lot of features and has a lot of problems that Godot 4 solves, with some quality of life improvements that I really miss in the older version.
-I was planning to migrate since a while, so let's see how it goes.
-## Features
-### Included
-- 2D 1v1 anime-style fighting game
-- Rollback netcode out of the box
-- Supports 3D sprites and 3D models
-- Robust state system
-- Stances
-- Projectiles
-- Pseudorandom number generator
-- Game modes
-- AI (experimental)
-- An example character
-### For the future
-- Puppets
-- Cinematics
-- Default Steamworks support
-- An original character
-### Notes
-- Made completely in C#
-- Currently using Godot 4.7 .NET
-- It's strongly advised to know the basics of Godot to use it properly
-## Frequently Answered Questions
-### Godot complains about a lot of scripts missing. What should I do?
-Make sure you are using the .NET version of Godot 4.
-### Do I need to learn GDScript to use it?
-Sakuga Engine is completely written in C# so there's no GDScript code to interact with for the core engine functionality. Also, Sakuga's philosohpy is to allow anyone to make a basic fighting game without writing a single line of code. That being said, it's recommended to know C# if you have bigger ambitions for it.
-### Okay but why C#?
-First of all: C# is my favorite language since I came from Unity. I considered using either GDScript or C++ via GDExtension to write Sakuga though, but three things made me stick with C# for this project:
-1. I had a lot of legacy C# code from AFF I could reuse
-2. I was still in the process of learning Godot so jumping straight to GDExtension (and learning a new language on top of ot) would be too much for me at the time
-3. I don't trust GDScript to write complex, performance-critical systems
-Therefore I concluded C# was the best option for Sakuga Engine (for now).
-### Can I make a 3D game with it?
-No, Sakuga Engine is only for 2D traditional fighting games.
-### Can i make a tag fighter?
-No, Sakuga Engine is only for 1v1 games at the moment.
-### Can I use it for my fan game?
-Sakuga Engine is free to use for any commercial or non-commercial project.
-### Can you add feature X Y Z...
-My main goal is to have the core functionality in a good state and add features necessary for my own projecs. Suggestions and requests are welcome, but keep in mind that they might not be a priority (or added at all). If you want a feature Sakuga doesn't have, consider to include it yourself.
-### How can I contribute?
-You can fork this repository and add features if you want. If I consider your pull request valuable I'll include it into the engine eventually.
-### Unity version when?
-There _is_ a repository for Unity but it's outdated at the moment. Gonna update it in the near future when I find the time and patience.
-### How do I make a character?
-You can check the Wiki to find a starting guide and some extra material about the engine in the link below.
+# Nizal
 
-[Wiki](https://github.com/NoisyChain/Sakuga-Engine/wiki)
+A 2D pixel-art fighting game for Android, in the style of Tekken: retro art, offline against
+the CPU, and later a private online room. The characters are Bilal Abdelnasser and his friends,
+each with their own moves.
 
-[Join the Discord server!](https://discord.gg/2denEKZFeX)
+Nizal is built on **Sakuga Engine** (MIT), `github.com/NoisyChain/Sakuga-Engine`, at commit
+`9498cab` from 27 November 2026. This repository carries that engine's full history and adds
+our work on top. The engine is a Godot 4.7.2 .NET project written entirely in C#, with rollback
+netcode already bundled (PleaseResync plus LiteNetLib).
+
+## Read this first if you are picking the work up cold
+
+- The plan of record is `docs/design/nizal-brief-v5.txt`. It defines Milestone 1, the button
+  map, the CPU work, the determinism test and what is out of scope. Read it before changing
+  anything gameplay related.
+- `docs/design/working-rules-for-claude.txt` is how the Claude sessions are run: it writes the
+  change, we build.
+- Every Claude answer is archived verbatim in `docs/claude/`, and the patches it produced are in
+  `docs/patches/`.
+- **This repository does not yet contain all of the work.** See "What is and is not in this
+  history" below before assuming a feature is present.
+
+## Toolchain
+
+- Godot 4.7.2 .NET (mono build), not the plain build.
+- .NET SDK 9. The project targets `net9.0`; the 4.7.2 Android export template refuses `net8.0`.
+- JDK 17 and Android SDK 34 for the Android export.
+
+## Open and run
+
+1. `dotnet build` at the repository root, or open the project in Godot 4.7.2 .NET and let it build.
+2. Open `project.godot` in Godot and press play for a desktop run.
+3. The match scene is reached from the title screen. Versus starts a local match immediately.
+
+## Android export
+
+`export_presets.cfg` is committed and defines the Android preset:
+
+- package id `com.bilalabdelnasser.nizal`, label Nizal, version 0.1.0 (code 1)
+- arm64-v8a only, immersive mode on, signed with the debug keystore from the editor settings
+- `textures/vram_compression/import_etc2_astc=true` is set in `project.godot`; without it the
+  Android export refuses to run
+- `export_credentials.cfg` is gitignored; keystore paths and passwords belong there, never here
+
+Export with Godot's Project > Export > Android, or headless:
+
+```
+godot --headless --export-debug "Android" build/nizal-debug.apk
+```
+
+## Input actions
+
+The project drives everything through Godot input actions, one set per player, defined in
+`project.godot`:
+
+- directions: `k1_up`, `k1_down`, `k1_left`, `k1_right`, and the same with `k2_`
+- buttons: `k1_face_a` through `k1_face_h`, and `k2_face_a` through `k2_face_h`
+- menu: `ui_accept`, `ui_cancel`, `ui_left`, `ui_right`, `ui_up`, `ui_down`
+
+The five-button map (approved, from the brief): A left punch, B right punch, C left kick with
+forward+C the charge move, D right kick with forward+D the throw and its escape, E special
+(neutral projectile, forward rekka, down anti-air, back with full meter the super). Face
+buttons F to H are unused.
+
+## What the touch layer covers, and what it does not
+
+Covered, as committed here:
+
+- the fight: a d-pad plus five buttons in `Scripts/SakugaEngine/UI/TouchControls.cs`, added to
+  the fight UI by `GameManager` when the display has a touchscreen
+- side select and character select, through `TouchButtons.cs` and the two `.Touch.cs` partials
+- a touch pause button, and pause menu buttons sized for fingers
+
+Touch never bypasses the input path. It presses the same actions the keyboard presses, so the
+per-frame input word, rollback and input recording all behave exactly as they do on a keyboard.
+
+Not covered yet:
+
+- the results screen only leaves on `ui_accept` or `ui_cancel`, so a touch player cannot dismiss
+  it after a match. This is the last blocker to a full touch loop from title screen to rematch.
+- the connection panel is not touch-operable and is not reachable in a normal versus match
+  (it draws only when the game mode sets `UseLAN`).
+
+## Decisions on record
+
+Rulings from the Claude session on batch 2 part 3:
+
+1. The connection panel's address field takes numeric IPv4 only, with no localhost fallback,
+   because `LiteNetLibSessionAdapter.CreateRemoteConfig(string)` calls `IPAddress.Parse` and a
+   hostname would throw.
+2. The AI super's meter gate is a resource edit, not code: `SuperGaugeRequired = 10000` on an
+   `AICondition` inside the Mid action pack, the same gate the move itself uses.
+3. No charge field is needed on the AI input: a release is simply the next `AIInput` without the
+   button. The CPU holds forward+C for four steps and releases, which reaches only the first
+   charge level.
+4. The touch hook is not an OR into `combinedInput` in the game loop. That bypasses rollback and
+   input recording. Touch presses the real input actions instead, and the engine's existing
+   10-frame buffer does the buffering.
+5. Still needed elsewhere: touch in side and character select, a touch pause button, `UseLAN` for
+   the connection panel, `canAdvance` for CPU rekka follow-ups, and the Android export work.
+
+Two engine facts worth knowing: `GlobalVariables.MoveBufferLength` is already 10, and
+`DataContainer.MaxSuperGauge` defaults to 10000 and Kaede does not override it.
+
+## Current gap list, in order
+
+1. Results screen: dismiss on tap. Blocks the touch loop.
+2. `canAdvance` for CPU rekka follow-ups.
+3. `UseLAN` in a normal versus match, but only together with a touch-operable connection panel.
+4. Batch 2 parts 1 and 2, which are applied in the build pipeline tree but are not in this
+   history (see below).
+5. Phase 2 proper: online rooms, EOS transport, the lobby.
+
+## What is and is not in this history
+
+In this history, as commits on `nizal` above upstream `9498cab`:
+
+- Android export preset, package id, `net9.0`, ETC2, and the `.gitignore` change
+- the fight touch layer and its `GameManager` hook
+- touch in side and character select, and the touch pause button
+- these docs
+
+Not in this history: batch 2 parts 1 and 2, which are the connection panel fix, the CPU `FACE_E`
+mapping, the Kaede AI resources and the new move input resources. They are applied and building in
+the separate build pipeline tree. The patches Claude produced are in `docs/patches/` but the copies
+taken from the chat rendering are truncated or carry wrong hunk counts, so they do not apply with
+`git apply` here. The authoritative copy of that work is the build pipeline tree, and it should be
+pushed over this branch rather than reapplied from those patch files.
+
+## Where the Claude conversation stands
+
+One long conversation: `https://claude.ai/chat/f69e7be1-c700-4888-91ec-a9257ae3c0d5`
+
+- batch 1: export preset, package id, landscape and fullscreen. Answered, applied.
+- batch 2: the connection fix, CPU specials and the touch layer, delivered in three parts.
+  Parts 1 and 2 answered and applied in the pipeline; part 3 answered and committed here.
+- batch 3: touch menus and pause. Answered and committed here.
+- batch 4: the results screen. Requested, waiting on the account's free-message window.
+
+The account is on Claude's free plan, which allows roughly one message per few hours, so work is
+batched and paused rather than streamed.

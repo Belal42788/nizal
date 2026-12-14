@@ -1,0 +1,118 @@
+--- a/Scripts/PleaseResync/Godot/ConnectionUI.cs
++++ b/Scripts/PleaseResync/Godot/ConnectionUI.cs
+@@ -1,4 +1,7 @@
+ using Godot;
++using System.Collections.Generic;
++using System.Net;
++using System.Net.Sockets;
+ 
+ namespace PleaseResync
+ {
+@@ -19,8 +22,16 @@ namespace PleaseResync
+         public Control ConnectedMenuObject;
+         public CheckButton IsSpectatorMode;
+ 
++        private Label Notice;
++        private readonly List<string> Errors = new();
+ 
++        private readonly List<string> Warnings = new();
++        private uint LocalIndex;
++
+         public override void _Ready()
+         {
++            Notice = new Label { Position = new Vector2(300, 23), MouseFilter = MouseFilterEnum.Ignore };
++            AddChild(Notice);
++
+             manager = GetTree().Root.GetNode<PleaseResyncManager>("Root/RollbackManager");
+             ConnectionMenuObject = GetNode<Control>("Connection_Panel");
+             ConnectedMenuObject = GetNode<Control>("Connected_Panel");
+@@ -76,8 +87,20 @@ namespace PleaseResync
+             uint finalSpectatorCount = SpectatorCount.Text.Trim().Length > 0 ? uint.Parse(SpectatorCount.Text) : 0;
+             uint finalPlayerID = PlayerID.Text.Trim().Length > 0 ? uint.Parse(PlayerID.Text) : 0;
+             bool spectate = IsSpectatorMode.ButtonPressed;
+-            manager.CreatePlayerConnections(CreateAddressesList(manager.MaxPlayers), CreatePortsList(manager.MaxPlayers));
+ 
+-            manager.CreateSpectatorConnections(CreateAddressesList(finalSpectatorCount, true), CreatePortsList(finalSpectatorCount, true));
++
++            Errors.Clear();
++            Warnings.Clear();
++            LocalIndex = finalPlayerID;
++            string[] playerAddresses = CreateAddressesList(manager.MaxPlayers);
++            ushort[] playerPorts = CreatePortsList(manager.MaxPlayers);
++            string[] spectatorAddresses = CreateAddressesList(finalSpectatorCount, true);
++            ushort[] spectatorPorts = CreatePortsList(finalSpectatorCount, true);
++
++            Notice.Text = string.Join("\n", Errors.Count > 0 ? Errors : Warnings);
++            if (Errors.Count > 0) return;
++
++            manager.CreatePlayerConnections(playerAddresses, playerPorts);
++            manager.CreateSpectatorConnections(spectatorAddresses, spectatorPorts);
+             manager.OnlineGame(spectate, manager.MaxPlayers, finalSpectatorCount, finalPlayerID);
+ 
+             ConnectionMenuObject.Visible = false;
+             ConnectedMenuObject.Visible = true;
+@@ -111,15 +134,23 @@ namespace PleaseResync
+         private string[] CreateAddressesList(uint length, bool isSpectator = false)
+         {
+             string[] temp = new string[length];
++            ConnectionAddress[] fields = isSpectator ? spectatorConnections : playerConnections;
+             for (int i = 0; i < temp.Length; ++i)
+             {
+-                string address = "";
+-                if (isSpectator)
+-                    spectatorConnections[i].IPField.Text.Trim();
+-                else
+-                    playerConnections[i].IPField.Text.Trim();
+-                
+-                temp[i] = address.Length > 0 ? address : "127.0.0.1";
+ 
++                string address = fields[i].IPField.Text.Trim();
++                temp[i] = address;
++
++                //The local player's address is never used: the socket is opened by port only
++                if (!isSpectator && i == LocalIndex) continue;
++
++                bool valid = address.Split('.').Length == 4 && IPAddress.TryParse(address, out IPAddress parsed)
++                    && parsed.AddressFamily == AddressFamily.InterNetwork;
++                if (valid) continue;
++
++                string name = (isSpectator ? "Spectator " : "Player ") + (i + 1);
++                Errors.Add(address.Length == 0 ?
++                    $"Not started: enter the IP address of {name}." :
++                    $"Not started: \"{address}\" is not a valid IP address for {name}.");
+             }
+ 
+ 
+             return temp;
+@@ -128,14 +159,23 @@ namespace PleaseResync
+         private ushort[] CreatePortsList(uint length, bool isSpectator = false)
+         {
+             ushort[] temp = new ushort[length];
++            ConnectionAddress[] fields = isSpectator ? spectatorConnections : playerConnections;
+             for (int i = 0; i < temp.Length; ++i)
+             {
+-                string port = "";
+-                if (isSpectator)
+-                    spectatorConnections[i].PortField.Text.Trim();
+-                else
+-                    playerConnections[i].PortField.Text.Trim();
+-                temp[i] = port.Length > 0 ? ushort.Parse(port) : (ushort)0;
++                string port = fields[i].PortField.Text.Trim();
++                if (ushort.TryParse(port, out ushort value) && value > 0)
+ 
++                {
++                    temp[i] = value;
++                    continue;
++                }
++
++                //Send the default itself, so a port typed on an earlier attempt is not reused
++                string name = (isSpectator ? "Spectator " : "Player ") + (i + 1);
++                int fallback = (isSpectator ? 8001 : 7001) + i;
++                temp[i] = (ushort)fallback;
++                Warnings.Add(port.Length == 0 ?
++                    $"{name}: no port entered, using {fallback}." :
++                    $"{name}: \"{port}\" is not a valid port, using {fallback}.");
+             }
+ 
+             return temp;
+ 

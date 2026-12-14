@@ -1,0 +1,603 @@
+Claude's answer to batch 3 (touch menus and pause), as it appears in the conversation.
+Conversation: https://claude.ai/chat/f69e7be1-c700-4888-91ec-a9257ae3c0d5
+Collected 14 December 2026, 9:10 AM EET. Clean files are nizal-batch3-01 to -08.
+Apply order Claude gives: batch 2 part 3, then batch3-part1-select, then batch3-part2-pause.
+
+------------------------------------------------------------
+
+Claude responded: I’ll read the menu, selection and pause code first, then write the changes with no build.
+Planning touch controls for menus and pause.
+Planning touch controls for menus and pause.
+
+I’ll read the menu, selection and pause code first, then write the changes with no build.
+
+Ran 9 commands, shared files
+
+Ran 9 commands, shared files
+
+Both items fit, so here they are as two parts. Apply batch 2 part 3 first, then batch3-part1-select.patch, then batch3-part2-pause.patch. Both patches apply cleanly in that order. Nothing was compiled or run.
+
+One thing still blocks a phone: the results screen only leaves on a key or pad button (ui_accept or ui_cancel), so a player gets stuck when the match ends. It wasn’t in your list, so I haven’t written it. It’s a few lines and I’d do it next.
+
+Part 1: side select and character select
+
+Scripts/SakugaEngine/UI/TouchButtons.cs
+
+
+csharp
+using Godot;
+using System;
+using System.Collections.Generic;
+
+namespace SakugaEngine.UI
+{
+    public readonly record struct TouchButton(Rect2 Area, string Label, string[] Actions);
+
+    public readonly record struct TouchSpace(float Dp, Rect2 Safe);
+
+    /// <summary>
+    /// Tap targets for menus. A tap only presses the input actions the keyboard presses,
+    /// one after another, so the menu code reads them as usual.
+    /// </summary>
+    public partial class TouchButtons : Control
+    {
+
+        private const float Margin = 20; //dp
+        private const int HoldTicks = 2; //A simulated press is seen on the following physics tick
+
+        private readonly Func<TouchSpace, IEnumerable<TouchButton>> layout;
+        private readonly Queue<string> queue = new();
+        private string current;
+        private int ticks;
+
+        public TouchButtons(Func<TouchSpace, IEnumerable<TouchButton>> buttons)
+        {
+            layout = buttons;
+        }
+
+        public static float UnitsPerDp(CanvasItem item)
+        {
+            float unitsPerPixel = item.GetViewportRect().Size.Y / Mathf.Max(DisplayServer.WindowGetSize().Y, 1);
+
+            return DisplayServer.ScreenGetDpi() / 160f * unitsPerPixel;
+        }
+
+        public override void _Ready()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            //Run before the menus read the actions
+            ProcessPhysicsPriority = -200;
+        }
+
+        public override void _ExitTree()
+        {
+            if (current != null) Input.ActionRelease(current);
+            current = null;
+            queue.Clear();
+
+        }
+
+        public override void _Input(InputEvent @event)
+        {
+            if (@event is not InputEventScreenTouch touch || !touch.Pressed) return;
+            if (!IsVisibleInTree()) return;
+            //Sequences are computed from the current selection, so wait for the last one to finish
+            if (current != null || queue.Count > 0) return;
+
+            Vector2 position = GetGlobalTransformWithCanvas().AffineInverse() * touch.Position;
+            foreach (TouchButton button in layout(Space()))
+            {
+                if (!button.Area.HasPoint(position)) continue;
+                foreach (string action in button.Actions) queue.Enqueue(action);
+                return;
+            }
+
+        }
+
+        public override void _PhysicsProcess(double delta)
+        {
+            if (current != null)
+            {
+                if (++ticks < HoldTicks) return;
+                Input.ActionRelease(current);
+                current = null;
+            }
+            else if (queue.Count > 0)
+            {
+                current = queue.Dequeue();
+                ticks = 0;
+                Input.ActionPress(current);
+            }
+
+
+            if (IsVisibleInTree()) QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            TouchSpace space = Space();
+            Font font = ThemeDB.FallbackFont;
+            int fontSize = (int)(14 * space.Dp);
+
+            foreach (TouchButton button in layout(space))
+            {
+                //A button without a label is an invisible tap zone over existing art
+                if (button.Label == null) continue;
+                DrawRect(button.Area, new Color(0, 0, 0, 0.45f));
+                DrawRect(button.Area, new Color(1, 1, 1, 0.6f), false, space.Dp);
+
+                Vector2 text = new Vector2(button.Area.Position.X, button.Area.GetCenter().Y + fontSize * 0.35f);
+                DrawString(font, text, button.Label, HorizontalAlignment.Center, button.Area.Size.X, fontSize);
+            }
+        }
+
+        private TouchSpace Space()
+        {
+            float dp = UnitsPerDp(this);
+            Vector2 view = GetViewportRect().Size;
+            float unitsPerPixel = view.Y / Mathf.Max(DisplayServer.WindowGetSize().Y, 1);
+
+            //Same safe-area rule as the fight controls
+            Rect2I safe = DisplayServer.GetDisplaySafeArea();
+            Vector2I screen = DisplayServer.ScreenGetSize();
+            float left = Mathf.Max(safe.Position.X, 0) * unitsPerPixel + Margin * dp;
+            float top = Mathf.Max(safe.Position.Y, 0) * unitsPerPixel;
+
+            float right = view.X - Mathf.Max(screen.X - safe.End.X, 0) * unitsPerPixel - Margin * dp;
+            float bottom = view.Y - Mathf.Max(screen.Y - safe.End.Y, 0) * unitsPerPixel - Margin * dp;
+
+            return new TouchSpace(dp, new Rect2(left, top, right - left, bottom - top));
+        }
+    }
+}
+
+Runtime: a tap presses the matching actions, one at a time.
+
+Scripts/SakugaEngine/UI/InputSelectMenu.Touch.cs
+
+
+csharp
+using Godot;
+using System.Collections.Generic;
+
+namespace SakugaEngine.UI
+{
+    public partial class InputSelectMenu
+    {
+        private void SetupTouch()
+        {
+            if (DisplayServer.IsTouchscreenAvailable())
+                AddChild(new TouchButtons(SideButtons));
+        }
+
+        //A touch player is "keyboard 1": left and right pick the side, exactly as the keys do
+        private IEnumerable<TouchButton> SideButtons(TouchSpace space)
+        {
+
+            Vector2 size = Vector2.One * 52 * space.Dp;
+            Rect2 safe = space.Safe;
+            float middle = safe.GetCenter().Y - size.Y / 2;
+
+            yield return new(new Rect2(safe.Position.X, middle, size), "<", new[] { "k1_left" });
+            yield return new(new Rect2(safe.End.X - size.X, middle, size), ">", new[] { "k1_right" });
+            yield return new(new Rect2(safe.Position.X, safe.End.Y - size.Y, size), "BACK", new[] { "k1_return" });
+            yield return new(new Rect2(safe.End - size, size), "OK", new[] { "k1_accept" });
+        }
+    }
+}
+
+Runtime: < or > picks a side, then OK continues against the CPU.
+
+Scripts/SakugaEngine/UI/SelectScreen.Touch.cs
+
+
+csharp
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SakugaEngine.Global;
+
+namespace SakugaEngine.UI
+{
+    public partial class SelectScreen
+    {
+        private void SetupTouch()
+        {
+            if (DisplayServer.IsTouchscreenAvailable())
+                AddChild(new TouchButtons(SelectButtons));
+        }
+
+
+        private IEnumerable<TouchButton> SelectButtons(TouchSpace space)
+        {
+            if (AllSet) return Enumerable.Empty<TouchButton>();
+            return SelectionMode == CharacterSelectMode.STAGE_SELECT ? StageButtons(space) : CharacterButtons(space);
+        }
+
+        private IEnumerable<TouchButton> CharacterButtons(TouchSpace space)
+        {
+            //One finger drives whichever side is still choosing
+            bool second = P1State == CharacterSelectState.DONE;
+            string prefix = second ?
+                (PlayerSelection != CharacterSelectStyle.PLAYER1 ? p2Prefix : p1Prefix) :
+                (PlayerSelection != CharacterSelectStyle.PLAYER2 ? p1Prefix : p2Prefix);
+            CharacterSelectState state = second ? P2State : P1State;
+
+            Vector2 size = Vector2.One * 52 * space.Dp;
+
+            float step = 62 * space.Dp;
+            Rect2 safe = space.Safe;
+            float x = safe.Position.X;
+            float y = safe.End.Y - size.Y;
+
+            //Cursor keys, then confirm and back
+            yield return new(new Rect2(x + step, y - step, size), "^", new[] { prefix + "_up" });
+            yield return new(new Rect2(x, y, size), "<", new[] { prefix + "_left" });
+            yield return new(new Rect2(x + step, y, size), "v", new[] { prefix + "_down" });
+            yield return new(new Rect2(x + step * 2, y, size), ">", new[] { prefix + "_right" });
+            yield return new(new Rect2(safe.End - size, size), "OK", new[] { prefix + "_accept" });
+            yield return new(new Rect2(safe.End.X - size.X, y - step, size), "BACK", new[] { prefix + "_return" });
+
+            if (state == CharacterSelectState.SELECTING_CHARACTER)
+            {
+                int selected = second ? P2Selected : P1Selected;
+
+                for (int i = 0; i < characterButtons.Length; i++)
+                    yield return new(characterButtons[i].GetGlobalRect(), null, GridPath(prefix, selected, i));
+            }
+            else if (state == CharacterSelectState.SELECTING_COLOR)
+            {
+                ColorSelectMenu menu = second ? P2ColorSelect : P1ColorSelect;
+                Rect2 view = menu.GetNode<Control>("ScrollContainer").GetGlobalRect();
+                var colors = menu.GetNode("ScrollContainer/Contents").GetChildren();
+                int selected = second ? P2ColorSelected : P1ColorSelected;
+
+                for (int i = 0; i < colors.Count; i++)
+                {
+                    Control element = (Control)colors[i];
+                    //The rows are 45 units tall, which is under 48 dp on a phone
+                    element.CustomMinimumSize = new Vector2(300, Mathf.Max(45, 48 * space.Dp));
+
+
+                    Rect2 area = element.GetGlobalRect();
+                    if (!view.HasPoint(area.GetCenter())) continue;
+                    string key = prefix + (i > selected ? "_down" : "_up");
+                    yield return new(area, null, Enumerable.Repeat(key, Math.Abs(i - selected)).ToArray());
+                }
+            }
+        }
+
+        //Up first, then sideways, then down, so no step lands on a missing cell
+        private string[] GridPath(string prefix, int from, int to)
+        {
+            int columns = charactersContainer.Columns;
+            int rows = to / columns - from / columns;
+            int cells = to % columns - from % columns;
+
+            var path = new List<string>();
+
+            path.AddRange(Enumerable.Repeat(prefix + "_up", Math.Max(-rows, 0)));
+            path.AddRange(Enumerable.Repeat(prefix + (cells > 0 ? "_right" : "_left"), Math.Abs(cells)));
+            path.AddRange(Enumerable.Repeat(prefix + "_down", Math.Max(rows, 0)));
+            return path.ToArray();
+        }
+
+        private IEnumerable<TouchButton> StageButtons(TouchSpace space)
+        {
+            string prefix = isPlayer1SelectingStage ?
+                (PlayerSelection != CharacterSelectStyle.PLAYER2 ? p1Prefix : p2Prefix) :
+                (PlayerSelection != CharacterSelectStyle.PLAYER1 ? p2Prefix : p1Prefix);
+
+            Vector2 size = Vector2.One * 52 * space.Dp;
+            float step = 62 * space.Dp;
+            Rect2 safe = space.Safe;
+            float right = safe.End.X - size.X;
+
+            float middle = safe.GetCenter().Y - size.Y / 2;
+
+            //Kept to the edges so the stage row stays clear
+            yield return new(new Rect2(safe.Position.X, middle, size), "<", new[] { prefix + "_left" });
+            yield return new(new Rect2(right, middle, size), ">", new[] { prefix + "_right" });
+            yield return new(new Rect2(right, middle - step * 2, size), "SONG -", new[] { prefix + "_up" });
+            yield return new(new Rect2(right, middle - step, size), "SONG +", new[] { prefix + "_down" });
+            yield return new(new Rect2(safe.Position.X, safe.End.Y - size.Y, size), "BACK", new[] { prefix + "_return" });
+            yield return new(new Rect2(safe.End - size, size), "OK", new[] { prefix + "_accept" });
+
+            for (int i = 0; i < stageButtons.Length; i++)
+            {
+                int delta = i - 2 - StageSelected;
+                string key = prefix + (delta > 0 ? "_right" : "_left");
+                yield return new(stageButtons[i].GetGlobalRect(), null, Enumerable.Repeat(key, Math.Abs(delta)).ToArray());
+            }
+
+        }
+    }
+}
+
+Runtime: portraits, colour rows and stage thumbnails can be tapped, with cursor, OK and BACK buttons.
+
+Scripts/SakugaEngine/UI/InputSelectMenu.cs
+
+
+diff
+--- a/Scripts/SakugaEngine/UI/InputSelectMenu.cs
++++ b/Scripts/SakugaEngine/UI/InputSelectMenu.cs
+@@ -26,6 +26,8 @@ namespace SakugaEngine.UI
+ 
+             Manager.matchSettings.P1SelectedDevice = -1;
+             Manager.matchSettings.P2SelectedDevice = -1;
++
++            SetupTouch();
+ 		}
+ 
+ 		public override void _Process(double delta)
+
+Runtime: side select gets its touch buttons.
+
+Scripts/SakugaEngine/UI/SelectScreen.cs
+
+
+diff
+--- a/Scripts/SakugaEngine/UI/SelectScreen.cs
++++ b/Scripts/SakugaEngine/UI/SelectScreen.cs
+@@ -130,6 +130,8 @@ namespace SakugaEngine.UI
+                 stageButtons[i + 2] = temp;
+                 stagesContainer.AddChild(temp);
+             }
++
++            SetupTouch();
+         }
+ 
+         public override void _PhysicsProcess(double delta)
+
+Runtime: character and stage select get their touch targets.
+
+Part 2: pause
+
+Scripts/SakugaEngine/Game/GameManager.Touch.cs
+
+
+csharp
+using Godot;
+using System.Collections.Generic;
+using SakugaEngine.Global;
+using SakugaEngine.UI;
+
+namespace SakugaEngine.Game
+{
+    public partial class GameManager
+    {
+        //Top centre, under the timer, clear of both thumbs
+        private IEnumerable<TouchButton> PauseButtons(TouchSpace space)
+        {
+            if (Monitor == null || Match.SelectedModeSettings.PauseMode == PauseMode.LOCK) yield break;
+            if (Monitor.MatchState != MatchState.ROUND_RUNNING) yield break;
+
+            float size = 48 * space.Dp;
+
+            Vector2 position = new Vector2(space.Safe.GetCenter().X - size / 2, space.Safe.Position.Y + 62 * space.Dp);
+            yield return new(new Rect2(position, size, size), "II", new[] { "pause" });
+        }
+    }
+}
+
+Runtime: a 48 dp pause button shows while a round is running, and tapping it again resumes.
+
+Scripts/SakugaEngine/Game/GameManager.cs
+
+
+diff
+--- a/Scripts/SakugaEngine/Game/GameManager.cs
++++ b/Scripts/SakugaEngine/Game/GameManager.cs
+@@ -80,7 +80,10 @@ namespace SakugaEngine.Game
+             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
+ 
+             if (DisplayServer.IsTouchscreenAvailable())
++            {
+                 FighterUI.AddChild(new TouchControls(Match));
++                FighterUI.AddChild(new TouchButtons(PauseButtons));
++            }
+ 
+             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
+             {
+
+Runtime: the fight gets the pause button.
+
+Scripts/SakugaEngine/UI/PauseMenu.cs
+
+
+diff
+--- a/Scripts/SakugaEngine/UI/PauseMenu.cs
++++ b/Scripts/SakugaEngine/UI/PauseMenu.cs
+@@ -9,6 +9,13 @@ namespace SakugaEngine.UI
+ 		public void CallPauseMenu(bool paused)
+         {
+ 			Visible = paused;
++			if (paused && DisplayServer.IsTouchscreenAvailable())
++			{
++				//Taps already reach these buttons; they only need to be tall enough
++				float height = 48 * TouchButtons.UnitsPerDp(this);
++				foreach (Node node in GetNode("HBoxContainer").GetChildren())
++					if (node is Button button) button.CustomMinimumSize = new Vector2(150, height);
++			}
+ 			if (paused)
+             	firstButton.GrabFocus();
+ 		}
+
+Runtime: the four pause menu buttons are at least 48 dp tall.
+
+To check on the phone
+Button positions on these screens haven’t been seen rendered, so look for overlaps on your narrowest phone.
+The title and match settings screens rely on Godot treating a tap as a mouse click. I haven’t checked their target sizes.
+
+Batch3 part1 select
+PATCH
+
+
+Batch3 part2 pause
+PATCH
+
+
+Download all
+
+
+
+
+
+just now
+9:10 AM
+Claude works directly with your codebase
+Install
+
+
+
+
+
+
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses.
+Sonnet 5.5
+ Medium
+
+batch3-part1-select.patch
+
+
+batch3-part2-pause.patch
+
+
+
+
+Batch3 part2 pause
+ · PATCH
+Copy
+
+
+1
+diff --git a/Scripts/SakugaEngine/Game/GameManager.Touch.cs b/Scripts/SakugaEngine/Game/GameManager.Touch.cs
+2
+new file mode 100644
+3
+index 0000000..789179c
+4
+--- /dev/null
+5
++++ b/Scripts/SakugaEngine/Game/GameManager.Touch.cs
+6
+@@ -0,0 +1,21 @@
+7
++using Godot;
+8
++using System.Collections.Generic;
+9
++using SakugaEngine.Global;
+10
++using SakugaEngine.UI;
+11
++
+12
++namespace SakugaEngine.Game
+13
++{
+14
++    public partial class GameManager
+15
++    {
+16
++        //Top centre, under the timer, clear of both thumbs
+17
++        private IEnumerable<TouchButton> PauseButtons(TouchSpace space)
+18
++        {
+19
++            if (Monitor == null || Match.SelectedModeSettings.PauseMode == PauseMode.LOCK) yield break;
+20
+
++            if (Monitor.MatchState != MatchState.ROUND_RUNNING) yield break;
+21
++
+22
++            float size = 48 * space.Dp;
+23
++            Vector2 position = new Vector2(space.Safe.GetCenter().X - size / 2, space.Safe.Position.Y + 62 * space.Dp);
+24
++            yield return new(new Rect2(position, size, size), "II", new[] { "pause" });
+25
++        }
+26
++    }
+27
++}
+28
+diff --git a/Scripts/SakugaEngine/Game/GameManager.cs b/Scripts/SakugaEngine/Game/GameManager.cs
+29
+index b87b408..b84e9d2 100644
+30
+--- a/Scripts/SakugaEngine/Game/GameManager.cs
+31
++++ b/Scripts/SakugaEngine/Game/GameManager.cs
+32
+@@ -80,7 +80,10 @@ namespace SakugaEngine.Game
+33
+             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
+34
+ 
+35
+             if (DisplayServer.IsTouchscreenAvailable())
+36
++            {
+37
+                 FighterUI.AddChild(new TouchControls(Match));
+38
++                FighterUI.AddChild(new TouchButtons(PauseButtons));
+39
++            }
+40
+ 
+41
+             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
+42
+             {
+43
+diff --git a/Scripts/SakugaEngine/UI/PauseMenu.cs b/Scripts/SakugaEngine/UI/PauseMenu.cs
+44
+index c6f7891..27d8bff 100644
+45
+--- a/Scripts/SakugaEngine/UI/PauseMenu.cs
+46
++++ b/Scripts/SakugaEngine/UI/PauseMenu.cs
+47
+@@ -9,6 +9,13 @@ namespace SakugaEngine.UI
+48
+ 		public void CallPauseMenu(bool paused)
+49
+         {
+50
+ 			Visible = paused;
+51
++			if (paused && DisplayServer.IsTouchscreenAvailable())
+52
++			{
+53
++				//Taps already reach these buttons; they only need to be tall enough
+54
++				float height = 48 * TouchButtons.UnitsPerDp(this);
+55
++				foreach (Node node in GetNode("HBoxContainer").GetChildren())
+56
++					if (node is Button button) button.CustomMinimumSize = new Vector2(150, height);
+57
++			}
+58
+ 			if (paused)
+59
+             	firstButton.GrabFocus();
+60
+ 		}
+61
+ 
+Claude finished the response

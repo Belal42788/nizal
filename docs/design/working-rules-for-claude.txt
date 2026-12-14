@@ -1,0 +1,12 @@
+STANDING RULES FOR EVERY CLAUDE BATCH FROM BATCH 3 ON
+Set by the project owner on 13 December 2026.
+
+1. Do not compile or build in your own scratch copy. Do not clone, restore, or run a build to check your work. Read the code at the commit, then write the change out. We compile on our side, in the build pipeline, where a failed build costs a minute instead of your whole window.
+
+2. Write the change, not a description of it: complete file contents or a unified diff, the exact repo path on its own line before each block, and one line on what changes at runtime.
+
+3. Split across messages when long, labelled "batch N, part M of K". Never compress into a summary to save space.
+
+4. Nothing is applied until the owner approves.
+
+5. When a draft exists, you are reviewing it rather than writing from scratch: say whether it does what the brief says, what is wrong with it, which draft wins if there are several, and the minimum correction. Short, per item.

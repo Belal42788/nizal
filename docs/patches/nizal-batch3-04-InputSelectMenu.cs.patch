@@ -1,0 +1,12 @@
+diff --git a/Scripts/SakugaEngine/UI/InputSelectMenu.cs b/Scripts/SakugaEngine/UI/InputSelectMenu.cs
+--- a/Scripts/SakugaEngine/UI/InputSelectMenu.cs
++++ b/Scripts/SakugaEngine/UI/InputSelectMenu.cs
+@@ -26,6 +26,8 @@ namespace SakugaEngine.UI
+ 
+             Manager.matchSettings.P1SelectedDevice = -1;
+             Manager.matchSettings.P2SelectedDevice = -1;
++
++            SetupTouch();
+ 		}
+ 
+ 		public override void _Process(double delta)

@@ -1,0 +1,61 @@
+NIZAL, MILESTONE 1, BATCH 1
+Written against Sakuga Engine at commit 9498cab. Nothing here has been applied.
+
+WHAT EACH FILE IS AND WHERE IT GOES
+
+1. nizal-batch1-01-export_presets.cfg
+   New file, complete contents. Goes at the repo root: Sakuga-Engine/export_presets.cfg
+   The repo has no export preset at all, so Android export has nothing to export with.
+   This one produces an arm64 APK named Nizal, version 0.1.0, package id
+   com.bilalabdelnasser.nizal, immersive (fullscreen, system bars hidden), ETC2-free
+   assets, signed with the debug keystore from each machine's editor settings.
+
+2. nizal-batch1-02-gitignore.patch
+   Patch to the existing .gitignore at the repo root.
+   It removes the line that ignores export_presets.cfg. Without this the new preset is
+   never committed and the next clone cannot export for Android. The preset holds no
+   secrets; keystore details live in export_credentials.cfg, which this repo does not
+   ignore. If we commit the preset, export_credentials.cfg should be added to the same
+   ignore file.
+
+3. nizal-batch1-03-csproj.patch
+   Patch to "Sakuga Engine.csproj" at the repo root. One line: net8.0 to net9.0.
+   The 4.7.2 Android export template only accepts net9.0, which is the error we already
+   hit. Build with .NET SDK 9 afterwards.
+
+4. nizal-batch1-04-project-godot.patch
+   Patch to project.godot at the repo root. One line added at the end of the existing
+   [rendering] section: import_etc2_astc true. Android export refuses to run without it.
+
+5. nizal-batch1-claude-answer.txt
+   Claude's answer verbatim, with the conversation URL at the top.
+
+WHAT NEEDS NO FILE
+
+Item 2, UseLAN true in GM_Versus.tres: Claude refused it, and the refusal is right.
+Two separate reasons, both checked against the source:
+- The panel's address and port fields are ignored. In Scripts/PleaseResync/Godot/ConnectionUI.cs,
+  CreateAddressesList declares an empty string, calls Trim on the text field, and never
+  assigns the result to that string, so every address falls back to 127.0.0.1. CreatePortsList
+  has the same defect, so every port falls back to 0. Two phones cannot connect through it
+  until those two assignments are added. That is a four-line change, but it is a code change,
+  not a data edit.
+- Versus starts a local match immediately and the panel draws on top of it, so flipping the
+  flag now puts an online panel over the CPU match we are shipping in milestone 1.
+This corrects what I told you earlier: UseLAN alone was not enough to make the IP screen usable.
+
+Item 4, landscape, fullscreen, system bars hidden: no change needed. project.godot sets no
+handheld orientation at all, and Godot's default is landscape. The new preset sets immersive
+mode, which is what hides the system bars on Android. If we want the screen to flip when the
+phone is turned the other way, the line to add is window/handheld/orientation=4 under [display]
+in project.godot, and that is a choice, not a requirement.
+
+VERIFIED AGAINST THE REPO AT 9498CAB, NOT TAKEN ON TRUST
+
+- "Sakuga Engine.csproj" is the real file name at the root, and it targets net8.0 today.
+- .gitignore today contains export_presets.cfg under its Godot-specific ignores.
+- project.godot ends in a [rendering] section whose last line is renderer/rendering_method.mobile,
+  so the added line lands in the right section, and no ETC2 setting exists yet.
+- project.godot has no handheld orientation entry, so landscape is the default.
+- ConnectionUI.cs has the two discarding functions exactly as described above.
+Not verified: an actual export with this preset. Claude has not run one either.

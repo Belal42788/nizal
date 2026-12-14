@@ -1,0 +1,664 @@
+Claude's answer to batch 2, part 3 of 3, as it appears in the conversation.
+Conversation: https://claude.ai/chat/f69e7be1-c700-4888-91ec-a9257ae3c0d5
+Collected 14 December 2026, 9:04 AM EET. Clean files: nizal-batch2-05-TouchControls.cs
+and nizal-batch2-06-gamemanager-touch-hook.patch. Inside code blocks the bare numbers
+are Claude's line-number gutter, not file content.
+
+------------------------------------------------------------
+
+Claude responded: Batch 2, part 3 of 3: touch layer, questions 4 and 5, and the rulings
+Ran 3 commands, shared files
+
+Ran 3 commands, shared files
+
+Batch 2, part 3 of 3: touch layer, questions 4 and 5, and the rulings
+
+Nothing was built for this message. Both code changes are as they were when I ran them earlier, and they’re saved as batch2-part3.patch.
+
+Scripts/SakugaEngine/UI/TouchControls.cs
+
+
+csharp
+using Godot;
+using System.Collections.Generic;
+using SakugaEngine.Global;
+using SakugaEngine.Resources;
+
+namespace SakugaEngine.UI
+{
+    /// <summary>
+    /// On-screen d-pad and five buttons. It only presses the same input actions the keyboard uses,
+    /// so GameManager.ReadInputs packs touch into the normal per-frame ushort.
+    /// </summary>
+    public partial class TouchControls : Control
+    {
+        //Sizes in dp
+        private const float PadSize = 132;
+        private const float PadDeadZone = 18; //Leaves 48 dp for each direction
+
+        private const float ButtonSize = 52;
+        private const float SpecialSize = 48;
+        private const float Gap = 10;
+        private const float Margin = 20;
+
+        private static readonly string[] Actions =
+            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d", "face_e" };
+        private static readonly string[] Labels = { "LP", "RP", "LK", "RK", "SP" };
+        private const int FirstButton = 4; //Index of face_a in Actions
+
+        private readonly MatchSettings match;
+        private readonly Dictionary<int, Vector2> fingers = new();
+        private readonly HashSet<int> padFingers = new();
+        private readonly bool[] latched = new bool[9]; //Keeps taps shorter than one tick
+        private readonly bool[] pressed = new bool[9];
+        private readonly Rect2[] buttons = new Rect2[5];
+
+        private Vector2 padCenter;
+        private float dp = 1;
+        private string prefix = "";
+
+        public TouchControls(MatchSettings matchSettings)
+        {
+            match = matchSettings;
+        }
+
+        public override void _Ready()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            //Run before the rollback manager reads the actions
+            ProcessPhysicsPriority = -100;
+            GetViewport().SizeChanged += Layout;
+
+            Layout();
+        }
+
+        public override void _ExitTree()
+        {
+            GetViewport().SizeChanged -= Layout;
+            ReleaseAll();
+        }
+
+        public override void _Notification(int what)
+        {
+            if (what == NotificationApplicationFocusOut) ReleaseAll();
+        }
+
+        private void Layout()
+        {
+
+            Vector2 view = GetViewportRect().Size;
+            Vector2I window = DisplayServer.WindowGetSize();
+            float unitsPerPixel = view.Y / Mathf.Max(window.Y, 1);
+            dp = DisplayServer.ScreenGetDpi() / 160f * unitsPerPixel;
+
+            //Keep clear of notches and rounded corners
+            Rect2I safe = DisplayServer.GetDisplaySafeArea();
+            Vector2I screen = DisplayServer.ScreenGetSize();
+            float left = Mathf.Max(safe.Position.X, 0) * unitsPerPixel + Margin * dp;
+            float right = view.X - Mathf.Max(screen.X - safe.End.X, 0) * unitsPerPixel - Margin * dp;
+            float bottom = view.Y - Mathf.Max(screen.Y - safe.End.Y, 0) * unitsPerPixel - Margin * dp;
+
+            padCenter = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
+
+            float size = ButtonSize * dp;
+            float step = (ButtonSize + Gap) * dp;
+
+            Vector2 topLeft = new Vector2(right - step - size, bottom - step - size);
+            buttons[0] = new Rect2(topLeft, size, size);
+            buttons[1] = new Rect2(topLeft + new Vector2(step, 0), size, size);
+            buttons[2] = new Rect2(topLeft + new Vector2(0, step), size, size);
+            buttons[3] = new Rect2(topLeft + new Vector2(step, step), size, size);
+
+            float special = SpecialSize * dp;
+            Vector2 specialPosition = new Vector2(topLeft.X - Gap * dp - special, topLeft.Y + size + Gap * dp / 2 - special / 2);
+            buttons[4] = new Rect2(specialPosition, special, special);
+
+            QueueRedraw();
+        }
+
+        public override void _Input(InputEvent @event)
+        {
+            if (@event is InputEventScreenTouch touch)
+
+            {
+                if (touch.Pressed)
+                {
+                    Vector2 position = ToLocalPosition(touch.Position);
+                    fingers[touch.Index] = position;
+                    //A finger that starts on the pad stays on the pad until it lifts
+                    if (PadArea().HasPoint(position)) padFingers.Add(touch.Index);
+                    Latch(touch.Index);
+                }
+                else
+                {
+                    fingers.Remove(touch.Index);
+                    padFingers.Remove(touch.Index);
+                }
+                QueueRedraw();
+            }
+
+            else if (@event is InputEventScreenDrag drag && fingers.ContainsKey(drag.Index))
+            {
+                fingers[drag.Index] = ToLocalPosition(drag.Position);
+                Latch(drag.Index);
+                QueueRedraw();
+            }
+        }
+
+        public override void _PhysicsProcess(double delta)
+        {
+            int device = match.P1SelectedDevice >= 0 ? match.P1SelectedDevice : match.P2SelectedDevice;
+            if (device < 0) return; //CPU against CPU
+
+            string newPrefix = GlobalFunctions.GetPlayerPrefix(device);
+            if (newPrefix != prefix)
+            {
+
+                ReleaseAll();
+                prefix = newPrefix;
+            }
+
+            bool[] wanted = new bool[9];
+            latched.CopyTo(wanted, 0);
+            System.Array.Clear(latched);
+            foreach (int finger in fingers.Keys) Read(finger, wanted);
+
+            for (int i = 0; i < Actions.Length; i++)
+            {
+                if (wanted[i] == pressed[i]) continue;
+                if (wanted[i]) Input.ActionPress(prefix + "_" + Actions[i]);
+                else Input.ActionRelease(prefix + "_" + Actions[i]);
+                pressed[i] = wanted[i];
+            }
+
+        }
+
+        public override void _Draw()
+        {
+            Font font = ThemeDB.FallbackFont;
+            int fontSize = (int)(16 * dp);
+            Color idle = new Color(1, 1, 1, 0.22f);
+            Color active = new Color(1, 1, 1, 0.5f);
+
+            bool[] held = new bool[9];
+            foreach (int finger in fingers.Keys) Read(finger, held);
+
+            DrawCircle(padCenter, PadSize * dp / 2, idle);
+            Vector2[] directions = { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right };
+            for (int i = 0; i < directions.Length; i++)
+                DrawCircle(padCenter + directions[i] * 42 * dp, 12 * dp, held[i] ? active : idle);
+
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Vector2 center = buttons[i].GetCenter();
+                DrawCircle(center, buttons[i].Size.X / 2, held[FirstButton + i] ? active : idle);
+                DrawString(font, center + new Vector2(-buttons[i].Size.X / 2, fontSize * 0.35f), Labels[i],
+                    HorizontalAlignment.Center, buttons[i].Size.X, fontSize);
+            }
+        }
+
+        private Vector2 ToLocalPosition(Vector2 viewportPosition) =>
+            GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition;
+
+        private Rect2 PadArea()
+        {
+            //Slightly larger than the drawn pad so a thumb does not miss it
+
+            float half = (PadSize / 2 + Margin) * dp;
+            return new Rect2(padCenter - new Vector2(half, half), half * 2, half * 2);
+        }
+
+        private void Latch(int finger)
+        {
+            Read(finger, latched);
+        }
+
+        private void Read(int finger, bool[] state)
+        {
+            Vector2 position = fingers[finger];
+
+            if (padFingers.Contains(finger))
+            {
+                //The two axes are read separately, so a corner gives a diagonal
+
+                Vector2 offset = position - padCenter;
+                float dead = PadDeadZone * dp;
+                if (offset.Y < -dead) state[0] = true;
+                if (offset.Y > dead) state[1] = true;
+                if (offset.X < -dead) state[2] = true;
+                if (offset.X > dead) state[3] = true;
+                return;
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].Grow(Gap * dp / 2).HasPoint(position)) continue;
+                state[FirstButton + i] = true;
+                return;
+            }
+        }
+
+
+        private void ReleaseAll()
+        {
+            fingers.Clear();
+            padFingers.Clear();
+            System.Array.Clear(latched);
+            for (int i = 0; i < Actions.Length; i++)
+            {
+                if (pressed[i]) Input.ActionRelease(prefix + "_" + Actions[i]);
+                pressed[i] = false;
+            }
+            QueueRedraw();
+        }
+    }
+}
+
+Runtime: a d-pad and five buttons, with targets of at least 48 dp, drive the selected player’s normal input actions.
+
+Scripts/SakugaEngine/Game/GameManager.cs
+
+
+diff
+@@ -79,6 +79,9 @@ namespace SakugaEngine.Game
+             NetcodeHUD.Visible = Match.SelectedModeSettings.UseLAN;
+             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
+ 
++            if (DisplayServer.IsTouchscreenAvailable())
++                FighterUI.AddChild(new TouchControls(Match));
++
+             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
+             {
+                 ((OnlineInfo)OnlinePlayersInfo).Set(Match);
+
+Runtime: touchscreen devices get the controls during a match.
+
+4. Viewport
+
+Today: the base is 1280×720 with canvas_items and expand, and there is no 640×360 buffer anywhere. The stage renders at the phone’s own resolution. The fighters don’t: they render into a SubViewport sized in canvas units (720 lines on a wide phone), which is then stretched to the screen.
+
+Is the concern real? Yes, though not for the reason given. On a 1080-line phone the fighter layer is upscaled 1.5 times, which softens the pixel art and makes it uneven. Integer scaling wouldn’t solve it, because camera zoom changes sprite scale continuously, from about 2.1 to 0.84 screen pixels per art pixel at 1080.
+
+Cheapest correct fix: size that SubViewport to the window’s real pixel size and scale its container back to cover the canvas. It costs 2.25 times as many pixels for that layer at 1080, so check frame rate on the weaker phone. I got this from the scene and engine source, not from a phone.
+
+5. Testing
+
+The reviewer is partly right. Automate on every change: import, build, scripted inputs, replay hashes on one machine and long CPU-against-CPU runs. My CPU run found a crash that way.
+
+A container can’t settle the milestone’s main claim, that two arm64 chipsets stay in step. It also can’t judge thumbs, notches, GPU rendering, backgrounding, heat or latency. Keep the two phones for those, and run the cross-phone replay after any simulation change and before accepting the milestone.
+
+Rulings
+Address: numeric IPv4 only, with no localhost fallback; that’s right for same-Wi-Fi, since CreateRemoteConfig uses IPAddress.Parse, so hostnames would throw at 9498cab.
+Super gate: yes, resource only: SuperGaugeRequired = 10000 on an AICondition inside the Mid AIActionPack, with the same gate on the move.
+Charge: no new item or field, because a release is the next AIInput without the button; part 2 holds forward+C for four steps and releases, which reaches only the first charge level.
+Touch hook: not confirmed: ORing into combinedInput in GameLoop bypasses rollback and input recording, so press the actions as part 3 does; I haven’t seen that draft, but its own buffer should go, since the engine already buffers 10 frames.
+Needs unwritten changes: playing on a phone needs touch support in side and character select (they take only keys or a pad) and a touch pause button; the connection panel in Versus needs UseLAN; CPU rekka follow-ups need canAdvance; the Android export needs batch 1.
+
+Batch2 part3
+PATCH
+
+
+
+
+
+
+1 minute ago
+9:02 AM
+Claude works directly with your codebase
+Install
+
+
+
+
+
+
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses.
+Sonnet 5.5
+ Medium
+
+batch2-part3.patch
+
+
+
+
+Batch2 part3
+ · PATCH
+Copy
+
+
+1
+diff --git a/Scripts/SakugaEngine/Game/GameManager.cs b/Scripts/SakugaEngine/Game/GameManager.cs
+2
+index 27d7d39..b87b408 100644
+3
+--- a/Scripts/SakugaEngine/Game/GameManager.cs
+4
++++ b/Scripts/SakugaEngine/Game/GameManager.cs
+5
+@@ -79,6 +79,9 @@ namespace SakugaEngine.Game
+6
+             NetcodeHUD.Visible = Match.SelectedModeSettings.UseLAN;
+7
+             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
+8
+ 
+9
++            if (DisplayServer.IsTouchscreenAvailable())
+10
+
++                FighterUI.AddChild(new TouchControls(Match));
+11
++
+12
+             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
+13
+             {
+14
+                 ((OnlineInfo)OnlinePlayersInfo).Set(Match);
+15
+diff --git a/Scripts/SakugaEngine/UI/TouchControls.cs b/Scripts/SakugaEngine/UI/TouchControls.cs
+16
+new file mode 100644
+17
+index 0000000..385be31
+18
+--- /dev/null
+19
++++ b/Scripts/SakugaEngine/UI/TouchControls.cs
+20
+@@ -0,0 +1,223 @@
+21
++using Godot;
+22
++using System.Collections.Generic;
+23
++using SakugaEngine.Global;
+24
++using SakugaEngine.Resources;
+25
++
+26
++namespace SakugaEngine.UI
+27
++{
+28
++    /// <summary>
+29
++    /// On-screen d-pad and five buttons. It only presses the same input actions the keyboard uses,
+30
++    /// so GameManager.ReadInputs packs touch into the normal per-frame ushort.
+31
++    /// </summary>
+32
++    public partial class TouchControls : Control
+33
++    {
+34
++        //Sizes in dp
+35
++        private const float PadSize = 132;
+36
++        private const float PadDeadZone = 18; //Leaves 48 dp for each direction
+37
++        private const float ButtonSize = 52;
+38
++        private const float SpecialSize = 48;
+39
++        private const float Gap = 10;
+40
++        private const float Margin = 20;
+41
++
+42
++        private static readonly string[] Actions =
+43
++            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d", "face_e" };
+44
++        private static readonly string[] Labels = { "LP", "RP", "LK", "RK", "SP" };
+45
++        private const int FirstButton = 4; //Index of face_a in Actions
+46
++
+47
++        private readonly MatchSettings match;
+48
++        private readonly Dictionary<int, Vector2> fingers = new();
+49
++        private readonly HashSet<int> padFingers = new();
+50
++        private readonly bool[] latched = new bool[9]; //Keeps taps shorter than one tick
+51
++        private readonly bool[] pressed = new bool[9];
+52
++        private readonly Rect2[] buttons = new Rect2[5];
+53
++        private Vector2 padCenter;
+54
++        private float dp = 1;
+55
++        private string prefix = "";
+56
++
+57
++        public TouchControls(MatchSettings matchSettings)
+58
++        {
+59
++            match = matchSettings;
+60
++        }
+61
++
+62
++        public override void _Ready()
+63
++        {
+64
++            MouseFilter = MouseFilterEnum.Ignore;
+145
++
+146
++            string newPrefix = GlobalFunctions.GetPlayerPrefix(device);
+147
++            if (newPrefix != prefix)
+148
++            {
+149
++                ReleaseAll();
+150
++                prefix = newPrefix;
+151
++            }
+152
++
+153
++            bool[] wanted = new bool[9];
+154
++            latched.CopyTo(wanted, 0);
+155
++            System.Array.Clear(latched);
+156
++            foreach (int finger in fingers.Keys) Read(finger, wanted);
+157
++
+158
++            for (int i = 0; i < Actions.Length; i++)
+159
++            {
+160
++                if (wanted[i] == pressed[i]) continue;
+161
++                if (wanted[i]) Input.ActionPress(prefix + "_" + Actions[i]);
+162
++                else Input.ActionRelease(prefix + "_" + Actions[i]);
+163
++                pressed[i] = wanted[i];
+164
++            }
+165
++        }
+166
++
+167
++        public override void _Draw()
+168
++        {
+169
++            Font font = ThemeDB.FallbackFont;
+170
++            int fontSize = (int)(16 * dp);
+171
++            Color idle = new Color(1, 1, 1, 0.22f);
+172
++            Color active = new Color(1, 1, 1, 0.5f);
+173
++
+174
++            bool[] held = new bool[9];
+175
++            foreach (int finger in fingers.Keys) Read(finger, held);
+176
++
+177
++            DrawCircle(padCenter, PadSize * dp / 2, idle);
+178
++            Vector2[] directions = { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right };
+179
++            for (int i = 0; i < directions.Length; i++)
+180
++                DrawCircle(padCenter + directions[i] * 42 * dp, 12 * dp, held[i] ? active : idle);
+181
++
+182
++            for (int i = 0; i < buttons.Length; i++)
+183
++            {
+184
++                Vector2 center = buttons[i].GetCenter();
+185
++                DrawCircle(center, buttons[i].Size.X / 2, held[FirstButton + i] ? active : idle);
+186
++                DrawString(font, center + new Vector2(-buttons[i].Size.X / 2, fontSize * 0.35f), Labels[i],
+187
++                    HorizontalAlignment.Center, buttons[i].Size.X, fontSize);
+188
++            }
+189
++        }
+190
++
+191
++        private Vector2 ToLocalPosition(Vector2 viewportPosition) =>
+192
++            GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition;
+193
++
+194
++        private Rect2 PadArea()
+195
++        {
+196
++            //Slightly larger than the drawn pad so a thumb does not miss it
+197
++            float half = (PadSize / 2 + Margin) * dp;
+198
++            return new Rect2(padCenter - new Vector2(half, half), half * 2, half * 2);
+199
++        }
+200
++
+201
++        private void Latch(int finger)
+202
++        {
+203
++            Read(finger, latched);
+204
++        }
+205
++
+206
++        private void Read(int finger, bool[] state)
+207
++        {
+208
++            Vector2 position = fingers[finger];
+209
++
+210
++            if (padFingers.Contains(finger))
+211
++            {
+212
++                //The two axes are read separately, so a corner gives a diagonal
+213
++                Vector2 offset = position - padCenter;
+214
++                float dead = PadDeadZone * dp;
+215
++                if (offset.Y < -dead) state[0] = true;
+216
++                if (offset.Y > dead) state[1] = true;
+217
++                if (offset.X < -dead) state[2] = true;
+218
++                if (offset.X > dead) state[3] = true;
+219
++                return;
+220
++            }
+221
++
+222
++            for (int i = 0; i < buttons.Length; i++)
+223
++            {
+224
++                if (!buttons[i].Grow(Gap * dp / 2).HasPoint(position)) continue;
+225
++                state[FirstButton + i] = true;
+226
++                return;
+227
++            }
+228
++        }
+229
++
+230
++        private void ReleaseAll()
+231
++        {
+232
++            fingers.Clear();
+233
++            padFingers.Clear();
+234
++            System.Array.Clear(latched);
+235
++            for (int i = 0; i < Actions.Length; i++)
+236
++            {
+237
++                if (pressed[i]) Input.ActionRelease(prefix + "_" + Actions[i]);
+238
++                pressed[i] = false;
+239
++            }
+240
++            QueueRedraw();
+241
++        }
+242
++    }
+243
++}
+244
+ 
+Claude finished the response
