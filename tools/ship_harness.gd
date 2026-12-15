@@ -195,6 +195,14 @@ func _process(_d: float) -> void:
 			elif once("p2dev") and ism: ism.call("_onButton_P2_Pressed")
 			else: tap("k1_accept"); tap("k2_accept")
 		elif in_select and not in_stage and f >= 100:
+			if not has_meta("pal2"):
+				var ssel = null
+				for cand in r.find_children("*", "", true, false):
+					if "CharacterSelect" in str(cand.name): ssel = cand
+				if ssel != null:
+					ssel.set("P2ColorSelected", 1)
+					set_meta("pal2", true)
+					print("SHH P2 palette index=", ssel.get("P2ColorSelected"))
 			tap("k1_accept"); tap("k2_accept")
 		elif in_stage and f >= stage_at + 20 and f % 16 == 0:
 			tap("k1_accept"); tap("k2_accept")
