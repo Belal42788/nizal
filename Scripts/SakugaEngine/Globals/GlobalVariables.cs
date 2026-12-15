@@ -22,6 +22,10 @@ namespace SakugaEngine.Global
         public const int DefaultDeceleration = 4200;
         public const int DefaultFriction = 6700;
         public const int GravityDecay = 2500;
+        //How many air hits may keep adding downward knockback before the decay stops growing. The
+        //factor had no ceiling, so a long air combo turned every extra hit into another 2500 of
+        //downward knockback and drove the target into the floor.
+        public const int MaxGravityDecayFactor = 5;
         public const int HitstunDecayMinCombo = 8;
 
         public const uint MinHitstun = 8;

@@ -547,7 +547,7 @@ namespace SakugaEngine
                 
                 if (Parameters.Tracker.HitCombo >= GlobalVariables.HitstunDecayMinCombo)
                     Parameters.Prorations.HitstunDecayFactor++;
-                if (IsAirState())
+                if (IsAirState() && Parameters.Prorations.GravityDecayFactor < GlobalVariables.MaxGravityDecayFactor)
                     Parameters.Prorations.GravityDecayFactor++;
             }
 
