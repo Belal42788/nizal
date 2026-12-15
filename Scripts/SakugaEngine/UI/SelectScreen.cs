@@ -455,8 +455,8 @@ namespace SakugaEngine.UI
                 stageP2Name = MakeNameLabel(this, "StageP2Name");
             stageP1Name.Text = P1NameText();
             stageP2Name.Text = P2NameText();
-            PlaceControl(stageP1Name, logical, 20, 205, 200, 16, MenuSkin.PlateUnits);
-            PlaceControl(stageP2Name, logical, 580, 205, 200, 16, MenuSkin.PlateUnits);
+            PlaceControl(stageP1Name, logical, 20, 205, 200, 16, MenuSkin.LabelUnits);
+            PlaceControl(stageP2Name, logical, 580, 205, 200, 16, MenuSkin.LabelUnits);
             //The card starts below the title, with air between them, or its top edge cuts the words.
             //It stops short of the song bar so the stage name has a clear line of its own: the
             //caption used to sit half under the bar.
@@ -497,16 +497,12 @@ namespace SakugaEngine.UI
 
         private string P1NameText()
         {
-            if (cardLabels != null && P1Selected >= 0 && P1Selected < cardLabels.Length && cardLabels[P1Selected] != null)
-                return cardLabels[P1Selected].Text;
-            return P1SelectedName != null ? P1SelectedName.Text : "";
+            return FullNameFor(P1Selected);
         }
 
         private string P2NameText()
         {
-            if (cardLabels != null && P2Selected >= 0 && P2Selected < cardLabels.Length && cardLabels[P2Selected] != null)
-                return cardLabels[P2Selected].Text;
-            return P2SelectedName != null ? P2SelectedName.Text : "";
+            return FullNameFor(P2Selected);
         }
 
         private static Label MakeNameLabel(Control parent, string name)

@@ -77,18 +77,33 @@ func _process(_d: float) -> void:
 	if match_at > 0 and OS.get_environment("RESULT") != "" and not has_meta("killed") and f == match_at + 60:
 		set_meta("killed", true)
 		var target := int(OS.get_environment("KILL"))
+		var gm2 = r.get_node_or_null("GameManager")
+		if gm2 != null:
+			var live2 = gm2.get("Match")
+			if live2 != null: live2.set("TimeLimit", 5)
+			for kid in gm2.get_children():
+				var want := "%d_Fighter_Bilal" % target
+				if str(kid.name) != want: continue
+				var par = kid.get("Parameters")
+				if par == null: continue
+				var hp = par.get("Health")
+				if hp == null: continue
+				print("SHH zeroing ", kid.name, " health was ", hp.get("CurrentValue"))
+				hp.set("CurrentValue", 0)
+				hp.set("LostValue", hp.get("MaxValue"))
+				print("SHH zeroed, now ", hp.get("CurrentValue"))
 		#The default mode clamps a fighter back to 1 HP, so a forced KO needs CanKO on for this run only.
-		#Use the live Match resource the running match reads, not a fresh load of the .tres.
-		for n in r.find_children("*", "", true, false):
-			var gsc = n.get_script()
-			if gsc == null or not ("GameManager" in str(gsc.get_global_name())): continue
-			var live = n.get("Match")
-			if live == null: continue
-			live.set("TimeLimit", 6)
-			var gms = live.get("SelectedModeSettings")
-			if gms != null:
-				gms.set("CanKO", true)
-				print("SHH live match CanKO=", gms.get("CanKO"), " timelimit=", live.get("TimeLimit"))
+		#The match manager is at Root/GameManager; its Match resource is the live one the round reads.
+		var gm = r.get_node_or_null("GameManager")
+		print("SHH GameManager node: ", gm)
+		if gm != null:
+			var live = gm.get("Match")
+			print("SHH live Match: ", live)
+			if live != null:
+				var gms = live.get("SelectedModeSettings")
+				if gms != null:
+					gms.set("CanKO", true)
+					print("SHH live CanKO=", gms.get("CanKO"))
 		var hs := []
 		for n in r.find_children("*", "", true, false):
 			var sc = n.get_script()
@@ -99,6 +114,12 @@ func _process(_d: float) -> void:
 			print("SHH health before ", hs[target].get("CurrentValue"))
 			hs[target].set("CurrentValue", 0)
 			hs[target].set("LostValue", hs[target].get("MaxValue"))
+	if match_at > 0 and f == match_at + 20 and OS.get_environment("TREE") != "":
+		for n in r.find_children("*", "", true, false):
+			var sc2 = n.get_script()
+			var cls = str(sc2.get_global_name()) if sc2 != null else ""
+			if cls != "":
+				print("TREE ", n.get_path(), " :: ", cls)
 	if match_at > 0 and f == match_at + 50:
 		shot("/tmp/ship_match.png")
 	if match_at > 0 and OS.get_environment("RESULT") == "" and paused_at < 0 and f == match_at + 80:

@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/guard.png" id="2"]
 [ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/Bilal_Portrait.png" id="3"]
 
-[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/bilal_standing.png" id="4_idle"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/idle/idle_00.png" id="4_idle"]
 
 [resource]
 script = ExtResource("1")
