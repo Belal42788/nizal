@@ -90,6 +90,13 @@ namespace SakugaEngine.UI
             //relationship it has on 16:9, so nothing drifts into the frame edges on its own.
             PivotOffset = Vector2.Zero;
             Scale = new Vector2(scale, scale);
+            //The notification line and the combo counter were authored flush with the left edge,
+            //so their first letter touched the screen. They take the same 8-unit margin as the
+            //rest of the HUD. Only the left edge moves: the right-hand groups are anchored to the
+            //right and stay where they are.
+            float margin = 8f * UiScale.Dp;
+            if (p1Notifications != null) p1Notifications.OffsetLeft = margin;
+            if (comboCounters != null) comboCounters.OffsetLeft = margin;
         }
 
         private static void ApplyScale(Control c, float scale)
