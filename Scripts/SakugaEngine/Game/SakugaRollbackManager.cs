@@ -7,14 +7,18 @@ namespace SakugaEngine.Game
     {
         [Export] private GameManager GameManager;
 
-        //Mode, both characters and the stage: if any of those differ between the two peers, the
-        //match would desync, so it is refused with the difference shown.
+        //Mode, both characters, the stage and the round rules: if any of those differ between the
+        //two peers, the match would desync, so it is refused with the difference shown. The clock
+        //and the rounds to win were left out before, so two phones with different settings met
+        //the first clock-out on different clocks and split there.
         protected override ulong MatchFingerprint
         {
             get
             {
                 string material = string.Join("|",
                     GameManager.Match.SelectedModeSettings.ModeName,
+                    GameManager.Match.TimeLimit.ToString(),
+                    GameManager.Match.RoundsToWin.ToString(),
                     GameManager.Match.P1SelectedCharacter == null ? "-" : GameManager.Match.P1SelectedCharacter.ResourcePath,
                     GameManager.Match.P2SelectedCharacter == null ? "-" : GameManager.Match.P2SelectedCharacter.ResourcePath,
                     GameManager.Match.SelectedStage == null ? "-" : GameManager.Match.SelectedStage.ResourcePath);

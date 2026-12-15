@@ -31,6 +31,11 @@ namespace SakugaEngine.UI
         {
             Manager.matchSettings.SelectedMode = 2;
             Manager.matchSettings.P2SelectedDevice = -1;
+            //Both phones run the same clock and the same round count, whatever the menus were left
+            //on before: the online path used to inherit them, so a phone that had just played
+            //training met a phone that had played versus on a different clock.
+            Manager.matchSettings.TimeLimit = 99;
+            Manager.matchSettings.RoundsToWin = 2;
             Visible = false;
             Manager.inputMenu.GoTo();
             AudioManager.Instance.PlayMenuClip(1);
