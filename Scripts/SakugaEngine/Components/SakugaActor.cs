@@ -81,9 +81,17 @@ namespace SakugaEngine
 				 	Body.CurrentHitbox.animationStage < AnimationStage.RECOVERY &&
                     target.Body.CurrentHitbox.animationStage == AnimationStage.RECOVERY;
 		}
+        //Instant block means the guard went up in the last few frames before the hit. This used to
+        //be "not in the block state", which is true of every defender who is not already in the
+        //block state - and nobody is: the block state is entered by the hit itself, further down
+        //BlockHit. So the notice fired for every defender, and InstantBlockWindow was never read.
+        //The guard press age is what the window was meant for.
         public bool IsInstantBlock()
         {
-            return StateManager.CurrentStateType() != StateType.BLOCKING;
+            if (Inputs == null || Inputs.InputHistory == null) return false;
+            int index = Inputs.CurrentHistory;
+            if (index < 0 || index >= Inputs.InputHistory.Length) return false;
+            return Inputs.InputHistory[index].duration <= GlobalVariables.InstantBlockWindow;
         }
         public bool CanHitTarget(SakugaActor target)
         {
@@ -393,7 +401,10 @@ namespace SakugaEngine
         {
             if (velX == 0) return;
             
-            int pushbackSide = Body.FixedPosition.X > 0 ? 1 : -1;
+            //A cornered defender is pushed away from the wall they are against, so the side comes
+            //from where the defender stands. It came from the attacker's side before, so a target
+            //on the left wall pushed by an attacker also on the left was shoved further into it.
+            int pushbackSide = target.Body.FixedPosition.X > 0 ? -1 : 1;
             if (Body.IsOnGround)
                 if (target.Body.IsOnWall)
                     PushActor(duration, velX * pushbackSide, 0, 0);
