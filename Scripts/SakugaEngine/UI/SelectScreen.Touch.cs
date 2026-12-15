@@ -122,8 +122,11 @@ namespace SakugaEngine.UI
             float band = safe.Position.Y + BandY * dp;
             Vector2 plate = new Vector2(TouchButtons.PlateW * dp, TouchButtons.PlateH * dp);
             yield return new(new Rect2(safe.Position.X + TouchButtons.Inset * dp, band, plate), "BACK", new[] { prefix + "_return" });
-            yield return new(new Rect2(safe.Position.X + 500 * dp, band, plate), "SONG -", new[] { prefix + "_up" });
-            yield return new(new Rect2(safe.Position.X + 596 * dp, band, plate), "SONG +", new[] { prefix + "_down" });
+            //The song keys carry the longest labels on the band, so they get their own width and
+            //fixed gaps: at the shared 100 they ran into each other and into the OK plate.
+            Vector2 songPlate = new Vector2(TouchButtons.SongPlateW * dp, TouchButtons.PlateH * dp);
+            yield return new(new Rect2(safe.Position.X + 420 * dp, band, songPlate), "SONG -", new[] { prefix + "_up" });
+            yield return new(new Rect2(safe.Position.X + 546 * dp, band, songPlate), "SONG +", new[] { prefix + "_down" });
             yield return new(new Rect2(safe.Position.X + (800 - TouchButtons.Inset - TouchButtons.PlateW) * dp, band, plate), "OK", new[] { prefix + "_accept" });
 
             for (int i = 0; i < stageButtons.Length; i++)

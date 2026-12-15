@@ -24,6 +24,8 @@ namespace SakugaEngine.UI
         public const float PlateW = 100;    //BACK, OK and the song keys, wide enough for "SONG -" at plate type
         public const float PlateH = 36;
         public const float Inset = 20;      //fixed inner margin of the grid
+        public const float PlateTextMargin = 7;  //air between a plate's lettering and its edge
+        public const float SongPlateW = 118;     //the song keys carry the longest labels on the band
 
         private readonly Func<TouchSpace, IEnumerable<TouchButton>> layout;
         private readonly Queue<string> queue = new();
@@ -110,6 +112,15 @@ namespace SakugaEngine.UI
                 //The plate is the constant and the lettering comes from the game's type set, so a
                 //plate label is the same size as every other plate label in the game.
                 int fontSize = MenuSkin.Px(MenuSkin.PlateUnits);
+                //A plate label has to sit inside its own plate with room either side. The plate
+                //width is fixed in grid units, so a label wider than the plate used to run into
+                //its neighbour: "SONG +" ended up touching the OK plate. Fit the lettering to the
+                //plate, minus a margin, and the label can never reach the edge whatever it says.
+                float margin = PlateTextMargin * space.Dp;
+                float room = Mathf.Max(1f, button.Area.Size.X - margin * 2f);
+                float measured = font.GetStringSize(button.Label, HorizontalAlignment.Left, -1, fontSize).X;
+                if (measured > room && measured > 0f)
+                    fontSize = Mathf.Max(6, Mathf.FloorToInt(fontSize * room / measured));
                 DrawRect(button.Area, PlateFill);
                 DrawRect(button.Area, PlateEdge, false, Mathf.Max(1f, space.Dp));
 
