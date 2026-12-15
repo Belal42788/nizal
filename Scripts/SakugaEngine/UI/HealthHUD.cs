@@ -56,6 +56,18 @@ namespace SakugaEngine.UI
             p2Notifications = GetNodeOrNull<Control>("P2HitNotifications");
             GetViewport().SizeChanged += LayoutHud;
             LayoutHud();
+            //A name is drawn at double size inside a box that is only as wide as its lane, so a
+            //long one used to spill straight through the timer plate and into the other side's
+            //name. Fit each name to its own box instead, whatever the name is.
+            //The lane each name has is the box it is authored in, measured before any name is
+            //written into it: a label grows to hold its text, so measuring it afterwards would
+            //always say the text fits.
+            nameLaneP1 = P1Name != null ? P1Name.Size.X : 0f;
+            nameLaneP2 = P2Name != null ? P2Name.Size.X : 0f;
+            if (P1Name != null) P1Name.MinimumSizeChanged += () => FitName(P1Name, nameLaneP1);
+            if (P2Name != null) P2Name.MinimumSizeChanged += () => FitName(P2Name, nameLaneP2);
+            FitName(P1Name, nameLaneP1);
+            FitName(P2Name, nameLaneP2);
         }
 
         public override void _ExitTree()
@@ -114,8 +126,35 @@ namespace SakugaEngine.UI
             P2Portrait.FlipH = true;
             P2Name.Text = fighters[1].Data.Profile.ShortName;
 
+            FitName(P1Name, nameLaneP1);
+            FitName(P2Name, nameLaneP2);
+
             P1Rounds.Setup();
             P2Rounds.Setup();
+        }
+
+        //The authored size of a name, and the widest it may draw: its own box. A name that fits
+        //keeps the authored size exactly, so ordinary names look unchanged; a longer one shrinks
+        //just enough to stay inside the box, and the two names can never meet.
+        private const float NameAuthoredScale = 2f;
+
+        private float nameLaneP1, nameLaneP2;
+
+        private void FitName(Label label, float boxWidth)
+        {
+            if (boxWidth <= 0f) { label.Scale = new Vector2(NameAuthoredScale, NameAuthoredScale); return; }
+            Font font = label.GetThemeFont("font");
+            int fontSize = label.GetThemeFontSize("font_size");
+            string text = label.Text ?? "";
+            if (font == null || fontSize <= 0 || text.Length == 0)
+            {
+                label.Scale = new Vector2(NameAuthoredScale, NameAuthoredScale);
+                return;
+            }
+            float textWidth = font.GetStringSize(text, HorizontalAlignment.Left, -1, fontSize).X;
+            float scale = NameAuthoredScale;
+            if (textWidth > boxWidth) scale = NameAuthoredScale * boxWidth / textWidth;
+            label.Scale = new Vector2(scale, scale);
         }
 
         public void UpdateHealthBars(SakugaActor[] fighters, GameMonitor monitor)
