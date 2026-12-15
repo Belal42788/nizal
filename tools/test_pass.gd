@@ -282,7 +282,7 @@ func mode_super(r: Node, t: Array) -> void:
 		print("SUPER seq begins at frame ", f)
 		return
 	# quarter circle forward + each attack button, then half circle back, then dragon punch motion
-	var seq := ["right","down","right","hold_c"]
+	var seq := ["down_hold_e"]
 	var i := int(marks.get("si", 0))
 	if not marks.has("sf"):
 		marks["sf"] = f
@@ -290,7 +290,11 @@ func mode_super(r: Node, t: Array) -> void:
 	var el := f - int(marks["sf"])
 	if i < seq.size() and el % 4 == 0:
 		var step: String = seq[i]
-		if step == "hold_c":
+		if step == "down_hold_e":
+			hold("k1_left", true)
+			marks["press_e"] = f + 3
+			marks["release_down"] = f + 14
+		elif step == "hold_c":
 			hold("k1_right", true)
 			tap("k1_face_c")
 		elif step.begins_with("face_"): tap("k1_" + step)
@@ -299,6 +303,13 @@ func mode_super(r: Node, t: Array) -> void:
 			marks["held"] = step
 		marks["si"] = i + 1
 		return
+	if marks.has("press_e") and f == int(marks["press_e"]):
+		hold("k1_face_e", true)
+		marks["rel_e"] = f + 6
+	if marks.has("rel_e") and f == int(marks["rel_e"]):
+		hold("k1_face_e", false)
+	if marks.has("release_down") and f == int(marks["release_down"]):
+		hold("k1_left", false)
 	if marks.has("held") and el % 4 == 2:
 		hold("k1_" + str(marks["held"]), false)
 		marks.erase("held")
