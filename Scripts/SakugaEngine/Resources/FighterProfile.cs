@@ -9,6 +9,9 @@ namespace SakugaEngine.Resources
         [Export] public string FighterName;
         [Export] public string ShortName;
         [Export] public Texture2D Render;
+        //Full-body idle frame shown on the select screens' side panels. Taken from the fighter's
+        //own Idle animation, first frame, so the panels and the fight agree on the pose.
+        [Export] public Texture2D SelectRender;
         [Export] public Texture2D Portrait;
         [Export] public Texture2D VictoryRender;
         [Export] public Texture2D OnlineIcon;

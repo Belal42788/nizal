@@ -32,6 +32,15 @@ namespace SakugaEngine
         {
             _owner = owner;
 
+            //A character with no AI data at all must not throw before the fallback can help: with
+            //nothing to read there is nothing to play, so say so once and leave the brain inert.
+            if (_owner.Data == null || data == null)
+            {
+                GD.PushError($"{_owner.Name}: no AI data on this character, the CPU has nothing to play.");
+                currentBehavior = null;
+                return;
+            }
+
             switch (difficulty)
             {
                 case BotDifficulty.BEGINNER:

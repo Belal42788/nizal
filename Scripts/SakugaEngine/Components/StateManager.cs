@@ -117,7 +117,7 @@ namespace SakugaEngine
 
         public AnimationSettings GetCurrentAnimationSettings()
         {
-            //A state with no animation entries is legitimate (the training dummy has
+            //A state with no animation entries is legitimate (a fighter can have
             //none), and callers reach this before any empty check, so the index has to
             //be validated here rather than trusting the array to be long enough.
             if (CurrentAnimationSettings < 0) return null;

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FighterProfile" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/FighterProfile.cs" id="1"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/guard.png" id="2"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/Bilal_Portrait_Alt1.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites_Alt1/idle/idle_00.png" id="4_idle"]
+
+[resource]
+script = ExtResource("1")
+FighterName = "Bilal Abdelnasser"
+ShortName = "Bilal"
+Render = ExtResource("2")
+SelectRender = ExtResource("4_idle")
+Portrait = ExtResource("3")
+VictoryRender = ExtResource("2")
+OnlineIcon = ExtResource("2")

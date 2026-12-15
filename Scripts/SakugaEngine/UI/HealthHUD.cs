@@ -52,17 +52,18 @@ namespace SakugaEngine.UI
             P1Burst.MaxValue = fighters[0].Data.MaxBurst;
             P2Burst.MaxValue = fighters[1].Data.MaxBurst;
             
-            if (fighters[0].Data.Profile.Portrait != null)
-            {
-                P1Portrait.Texture = fighters[0].Data.Profile.Portrait;
-                P1Name.Text = fighters[0].Data.Profile.ShortName;
-            }
+            //A fighter with no portrait art gets an empty slot, never a leftover placeholder image.
+            //The rects are fixed-offset children of HealthBars, not container cells, so an empty
+            //slot keeps its exact size and the real fighters' plates do not move.
+            P1Portrait.Texture = fighters[0].Data.Profile.Portrait;
+            P1Portrait.Visible = P1Portrait.Texture != null;
+            P1Name.Text = fighters[0].Data.Profile.ShortName;
 
-            if (fighters[1].Data.Profile.Portrait != null)
-            {
-                P2Portrait.Texture = fighters[1].Data.Profile.Portrait;
-                P2Name.Text = fighters[1].Data.Profile.ShortName;
-            }
+            P2Portrait.Texture = fighters[1].Data.Profile.Portrait;
+            P2Portrait.Visible = P2Portrait.Texture != null;
+            //The right-hand portrait faces the opponent, which is the left of the screen.
+            P2Portrait.FlipH = true;
+            P2Name.Text = fighters[1].Data.Profile.ShortName;
 
             P1Rounds.Setup();
             P2Rounds.Setup();

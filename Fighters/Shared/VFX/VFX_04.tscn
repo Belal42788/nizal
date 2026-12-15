@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://d4e1sv1gy8i8a" path="res://Scripts/SakugaEngine/Components/SakugaVFX.cs" id="1_71f8f"]
+[ext_resource type="Texture2D" path="res://Sprites/VFX/6700-0.png" id="2_v04f0"]
+[ext_resource type="Texture2D" path="res://Sprites/VFX/6700-1.png" id="3_v04f1"]
+[ext_resource type="Texture2D" path="res://Sprites/VFX/6700-2.png" id="4_v04f2"]
+[ext_resource type="Texture2D" path="res://Sprites/VFX/6700-3.png" id="5_v04f3"]
+[ext_resource type="Texture2D" path="res://Sprites/VFX/6700-4.png" id="6_v04f4"]
+[ext_resource type="Script" uid="uid://3uu6r0mhj3p3" path="res://Scripts/SakugaEngine/Components/SoundQueue.cs" id="7_cdge6"]
+[ext_resource type="AudioStream" uid="uid://dh8gd7nsvr4dy" path="res://Fighters/Shared/Sounds/SFX/SFX_Hit.wav" id="8_mck2n"]
+
+[sub_resource type="Animation" id="Animation_b6bqa"]
+resource_name = "GFX"
+length = 0.266669
+step = 0.0166667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Graphics/Visuals/Sprite3D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.1, 0.15, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [ExtResource("2_v04f0"), ExtResource("3_v04f1"), ExtResource("4_v04f2"), ExtResource("5_v04f3"), ExtResource("6_v04f4")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Graphics/Visuals/Sprite3D:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.15, 0.2, 0.2333, 0.2667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.6), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_nv8md"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Graphics/Visuals/Sprite3D:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("2_v04f0")]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_bmuae"]
+_data = {
+&"GFX": SubResource("Animation_b6bqa"),
+&"RESET": SubResource("Animation_nv8md")
+}
+
+[node name="VFX" type="Node" node_paths=PackedStringArray("Player", "Graphics", "Sound")]
+script = ExtResource("1_71f8f")
+Duration = 16
+Player = NodePath("Graphics/Visuals/AnimationPlayer")
+Graphics = NodePath("Graphics")
+AnimationName = "GFX"
+Sound = NodePath("SFX")
+metadata/_custom_type_script = "uid://d4e1sv1gy8i8a"
+
+[node name="Graphics" type="Node3D" parent="."]
+
+[node name="Visuals" type="Node3D" parent="Graphics"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Graphics/Visuals"]
+root_node = NodePath("../../..")
+libraries/ = SubResource("AnimationLibrary_bmuae")
+speed_scale = 0.0
+
+[node name="Sprite3D" type="Sprite3D" parent="Graphics/Visuals"]
+texture_filter = 0
+layers = 2
+sorting_offset = 10.0
+centered = false
+offset = Vector2(-300, -300)
+pixel_size = 0.0015
+texture = ExtResource("2_v04f0")
+
+[node name="SFX" type="AudioStreamPlayer3D" parent="."]
+script = ExtResource("7_cdge6")
+DefaultSound = ExtResource("8_mck2n")
+metadata/_custom_type_script = "uid://3uu6r0mhj3p3"

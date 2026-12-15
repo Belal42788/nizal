@@ -366,7 +366,7 @@ namespace SakugaEngine
             if (Animator != null)
             {
                 AnimationSettings settings = StateManager != null ? StateManager.GetCurrentAnimationSettings() : null;
-                //A state with no animation entries is legitimate: the training dummy has none.
+                //A state with no animation entries is legitimate: a fighter can ship without one.
                 //Anything else reaching here as null is a broken reference and still asserts below.
                 bool stateHasNoAnimation = StateManager == null
                     || StateManager.GetCurrentState() == null

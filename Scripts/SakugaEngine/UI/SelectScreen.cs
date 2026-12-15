@@ -17,7 +17,7 @@ namespace SakugaEngine.UI
         [Export] private Control CharSelectMode;
         [Export] private Control StageSelectMode;
         [Export] private int P1Selected = 0;
-        [Export] private int P2Selected = 1;
+        [Export] private int P2Selected = 0;
         [Export] private int P1ColorSelected = 0;
         [Export] private int P2ColorSelected = 0;
         [Export] private int StageSelected = -2;
@@ -92,6 +92,11 @@ namespace SakugaEngine.UI
         {
             base._Ready();
 
+            //The right-hand panel shows the opponent, so it is mirrored at draw time to face P1,
+            //the same rule the in-match HUD plate follows. One rect serves the character select
+            //and the stage select, so both screens get it from this line.
+            if (P2SelectedRender != null) P2SelectedRender.FlipH = true;
+
             P1Cursor.GetNode<Control>("Frame").Visible = false;
             P2Cursor.GetNode<Control>("Frame").Visible = false;
 
@@ -104,28 +109,21 @@ namespace SakugaEngine.UI
             p1Prefix = GlobalFunctions.GetPlayerPrefix(Match.P1SelectedDevice);
             p2Prefix = GlobalFunctions.GetPlayerPrefix(Match.P2SelectedDevice);
 
-            characterButtons = new TextureRect[fightersList.elements.Length + 1];
-            for (int i = 0; i <= fightersList.elements.Length; i++)
+            //One card per roster entry. The engine's extra RANDOM card is not built: with a
+            //single-entry roster its index was the array end, so it was a card with nothing
+            //behind it.
+            characterButtons = new TextureRect[fightersList.elements.Length];
+            for (int i = 0; i < fightersList.elements.Length; i++)
             {
                 TextureRect temp = charactersButtonElement.Instantiate() as TextureRect;
-                if (i == fightersList.elements.Length)
-                {
-                    temp.Name = "Random_Portrait";
-                    temp.Texture = randomCharPortrait;
-                }
-                else
-                {
-                    temp.Name = fightersList.elements[i].Profile.ShortName + "_Portrait";
-                    temp.Texture = fightersList.elements[i].Profile.Portrait;
-                }
+                temp.Name = fightersList.elements[i].Profile.ShortName + "_Portrait";
+                temp.Texture = fightersList.elements[i].Profile.Portrait;
                 characterButtons[i] = temp;
                 charactersContainer.AddChild(temp);
-                selectionMarks ??= new Control[fightersList.elements.Length + 1];
+                selectionMarks ??= new Control[fightersList.elements.Length];
                 selectionMarks[i] = MakeSelectionMark(temp);
-                cardLabels ??= new Label[fightersList.elements.Length + 1];
-                cardLabels[i] = MakeCardLabel(temp, i == fightersList.elements.Length
-                    ? "RANDOM"
-                    : fightersList.elements[i].Profile.ShortName.ToUpper());
+                cardLabels ??= new Label[fightersList.elements.Length];
+                cardLabels[i] = MakeCardLabel(temp, fightersList.elements[i].Profile.ShortName.ToUpper());
 
                 AudioManager.Instance.PlayAnnouncerClip(6);
             }
@@ -325,11 +323,10 @@ namespace SakugaEngine.UI
                     P2SelectedRender.Reparent(portraitCpuClip, false);
                 }
                 Place(portraitCpuClip, logical, 532, 40, 232, 224);
-                if (characterButtons != null && P2Selected >= 0 && P2Selected < characterButtons.Length)
-                {
-                    P2SelectedRender.Texture = characterButtons[P2Selected].Texture;
-                    P2SelectedRender.Visible = true;
-                }
+                //Both side panels show the same image: the fighter's full-body idle frame. The card
+                //in the middle carries the bust and stays out of the panels.
+                SetProfileRender(P2SelectedRender, fightersList.elements[P2Selected].Profile);
+                P2SelectedRender.Visible = true;
                 FillHeight(P2SelectedRender, portraitCpuClip.Size);
             }
             if (P1SelectedName != null)
@@ -702,7 +699,7 @@ namespace SakugaEngine.UI
             {
                 AudioManager.Instance.PlayMenuClip(0);
                 P1Selected += charactersContainer.Columns;
-                if (P1Selected > fightersList.elements.Length) 
+                if (P1Selected >= fightersList.elements.Length) 
                     P1Selected -= charactersContainer.Columns;
             }
             if (P1Left)
@@ -717,13 +714,13 @@ namespace SakugaEngine.UI
                 if (P1Selected % charactersContainer.Columns < charactersContainer.Columns - 1)
                     P1Selected++;
                 if (P1Selected >= fightersList.elements.Length)
-                    P1Selected = fightersList.elements.Length;
+                    P1Selected = fightersList.elements.Length - 1;
             }
             if (P1Confirm)
             {
                 AudioManager.Instance.PlayMenuClip(1);
                 if (P1Selected >= fightersList.elements.Length)
-                    P1Selected = randomSelection.Next(0, fightersList.elements.Length);
+                    P1Selected = fightersList.elements.Length - 1;
                 
                 P1State = CharacterSelectState.SELECTING_COLOR;
                 CallColorSelectP1();
@@ -741,14 +738,12 @@ namespace SakugaEngine.UI
 
         private void CallColorSelectP1()
         {
-            if (P1ColorSelect == null || fightersList.elements[P1Selected].ColorPalettes == null || fightersList.elements[P1Selected].ColorPalettes.Length <= 1)
-            {
-                P1State = CharacterSelectState.DONE;
-                if (SinglePlayerSelection) P2State = CharacterSelectState.DONE;
-                return;
-            }
-
-            P1ColorSelect.Activate(fightersList.elements[P1Selected]);
+            //The colour picker is off. P1 is pinned to the first palette and MatchSetup hands the
+            //other palette to the CPU when both sides picked the same one, so the character select
+            //goes straight from the character to FIGHT. ColorSelectMenu is left intact.
+            P1ColorSelected = 0;
+            P1State = CharacterSelectState.DONE;
+            if (SinglePlayerSelection) P2State = CharacterSelectState.DONE;
         }
 
         private void SelectColorP1()
@@ -808,7 +803,7 @@ namespace SakugaEngine.UI
             {
                 AudioManager.Instance.PlayMenuClip(0);
                 P2Selected += charactersContainer.Columns;
-                if (P2Selected > fightersList.elements.Length)
+                if (P2Selected >= fightersList.elements.Length)
                     P2Selected -= charactersContainer.Columns;
             }
             if (P2Left)
@@ -823,13 +818,13 @@ namespace SakugaEngine.UI
                 if (P2Selected % charactersContainer.Columns < charactersContainer.Columns - 1)
                     P2Selected++;
                 if (P2Selected >= fightersList.elements.Length)
-                    P2Selected = fightersList.elements.Length;
+                    P2Selected = fightersList.elements.Length - 1;
             }
             if (P2Confirm)
             {
                 AudioManager.Instance.PlayMenuClip(1);
                 if (P2Selected >= fightersList.elements.Length)
-                    P2Selected = randomSelection.Next(0, fightersList.elements.Length);
+                    P2Selected = fightersList.elements.Length - 1;
 
                 P2State = CharacterSelectState.SELECTING_COLOR;
                 AudioManager.Instance.PlayAnnouncerClip(7 + P2Selected);
@@ -848,13 +843,9 @@ namespace SakugaEngine.UI
 
         private void CallColorSelectP2()
         {
-            if (P2ColorSelect == null || fightersList.elements[P2Selected].ColorPalettes == null || fightersList.elements[P2Selected].ColorPalettes.Length <= 1)
-            {
-                P2State = CharacterSelectState.DONE;
-                return;
-            }
-
-            P2ColorSelect.Activate(fightersList.elements[P2Selected]);
+            //Same as P1: no colour step. MatchSetup gives the second side the other palette.
+            P2ColorSelected = 0;
+            P2State = CharacterSelectState.DONE;
         }
 
         private void SelectColorP2()
@@ -998,9 +989,10 @@ namespace SakugaEngine.UI
         private static void SetProfileRender(TextureRect panel, FighterProfile profile)
         {
             if (panel == null) return;
-            if (profile == null || profile.PlaceholderArt || profile.Render == null) { panel.Texture = null; return; }
+            Texture2D art = profile != null && profile.SelectRender != null ? profile.SelectRender : profile.Render;
+            if (profile == null || profile.PlaceholderArt || art == null) { panel.Texture = null; return; }
 
-            panel.Texture = profile.Render;
+            panel.Texture = art;
         }
 
         private static Label MakeCardLabel(Control card, string text)
@@ -1154,6 +1146,11 @@ namespace SakugaEngine.UI
 
         void MatchSetup()
         {
+            //Nothing above can leave a side off the roster now that the RANDOM card is gone, but
+            //the indices below index the roster directly, so clamp them rather than trust that.
+            if (P1Selected >= fightersList.elements.Length) P1Selected = fightersList.elements.Length - 1;
+            if (P2Selected >= fightersList.elements.Length) P2Selected = fightersList.elements.Length - 1;
+
             if (P2Selected == P1Selected && P2ColorSelected == P1ColorSelected)
                 P2ColorSelected++;
             if (P2ColorSelected >= fightersList.elements[P2Selected].ColorPalettes.Length)

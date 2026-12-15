@@ -14,6 +14,31 @@ namespace SakugaEngine.UI
         [Export] private RoundNamingOrder RoundNaming;
         [Export] private string[] KO_Names = ["K.O.", "PERFECT!", "Double K.O.", "Time Up!"];
 
+        public override void _Ready()
+        {
+            //The banner type, decided here rather than in the scene: the display role for the big
+            //calls, the title role for the winner lines. Only the size is set, so the animation
+            //keeps its own colour keys.
+            foreach (Node node in FindChildren("", "Label", true, false))
+            {
+                if (node is not Label label) continue;
+                switch (label.Name.ToString())
+                {
+                    case "FIGHT!":
+                    case "KO":
+                    case "RoundCard":
+                    case "Draw":
+                        label.AddThemeFontSizeOverride("font_size", MenuSkin.Px(MenuSkin.DisplayUnits));
+                        break;
+                    case "P1Win":
+                    case "P2Win":
+                    case "CatchPhrase":
+                        label.AddThemeFontSizeOverride("font_size", MenuSkin.Px(MenuSkin.TitleUnits));
+                        break;
+                }
+            }
+        }
+
         [ExportGroup("Animation References")]
         [Export] private MatchAnimation[] Animations;
         [Export] private int CatchPhraseAnimation = 0;

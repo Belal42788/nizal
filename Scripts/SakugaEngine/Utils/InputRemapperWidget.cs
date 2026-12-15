@@ -24,6 +24,10 @@ namespace SakugaEngine.Utils
 
 		public override void _Ready()
 		{
+			//A widget with no buttons wired is inert, not broken: the select screen carries
+			//remapper widgets for slots that may have none, and looping over a null array threw.
+			if (Buttons == null || Buttons.Length == 0) return;
+
 			for (int i = 0; i < Buttons.Length; i++)
 			{
 				UpdateText(i);
@@ -48,6 +52,7 @@ namespace SakugaEngine.Utils
 		public override void _UnhandledInput(InputEvent @event)
 		{
 			if (!Visible) return;
+			if (Buttons == null || Buttons.Length == 0) return;
 			if (WaitFor != null && WaitFor.IsRemapping) return;
 
 			if (!remapping)
@@ -118,6 +123,7 @@ namespace SakugaEngine.Utils
 
 		private void SetColors()
 		{
+			if (Buttons == null) return;
 			for (int i = 0; i < Buttons.Length; i++)
 			{
 				if (i == Selected)

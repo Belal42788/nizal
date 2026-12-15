@@ -17,7 +17,6 @@
 [ext_resource type="Texture2D" uid="uid://6ctweo6uvot8" path="res://icon.svg" id="10_d1pnq"]
 [ext_resource type="Texture2D" uid="uid://btffyblli32iy" path="res://Sprites/P2_CSS.png" id="10_vt3nd"]
 [ext_resource type="Texture2D" uid="uid://crn7f11jusxo0" path="res://Sprites/Song_Icon.png" id="11_83tgi"]
-[ext_resource type="Texture2D" uid="uid://c3cyqacvyusmv" path="res://Fighters/Dummy/capsule_render.png" id="12_7p58r"]
 [ext_resource type="PackedScene" uid="uid://54usvtxxigmk" path="res://Scenes/Instances/ColorSelectionElement.tscn" id="17_8r0cl"]
 [ext_resource type="Script" uid="uid://bvwd6emkqafdy" path="res://Scripts/SakugaEngine/UI/ColorSelectMenu.cs" id="17_u1s66"]
 [ext_resource type="Texture2D" uid="uid://cw7llwhkqnheo" path="res://Sprites/Arrow.png" id="18_7p58r"]
@@ -91,7 +90,6 @@ color = Color(0.043137, 0.039216, 0.031373, 0.62)
 layout_mode = 0
 offset_right = 596.0
 offset_bottom = 980.0
-texture = ExtResource("12_7p58r")
 expand_mode = 1
 stretch_mode = 5
 
@@ -170,7 +168,6 @@ offset_left = -197.0
 offset_right = 197.0
 offset_bottom = 69.0
 grow_horizontal = 2
-theme_override_font_sizes/font_size = 50
 text = "Character Select"
 horizontal_alignment = 1
 
@@ -184,7 +181,6 @@ offset_top = -100.0
 offset_right = 414.0
 offset_bottom = -31.0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 50
 text = "Character Select"
 
 [node name="P2SelectedName" type="Label" parent="CharacterSelect" unique_id=1110573675]
@@ -200,7 +196,6 @@ offset_right = -20.0
 offset_bottom = -31.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 50
 text = "Character Select"
 horizontal_alignment = 2
 
@@ -312,7 +307,6 @@ offset_left = -197.0
 offset_right = 197.0
 offset_bottom = 69.0
 grow_horizontal = 2
-theme_override_font_sizes/font_size = 50
 text = "Stage Select"
 horizontal_alignment = 1
 
@@ -421,7 +415,6 @@ offset_left = 8.0
 offset_top = 12.0
 offset_right = 143.0
 offset_bottom = 61.0
-theme_override_font_sizes/font_size = 35
 text = "Player 1"
 
 [node name="P2Selecting" type="Control" parent="StageSelect" unique_id=2095538256]
@@ -452,7 +445,6 @@ offset_top = 12.0
 offset_right = -14.0
 offset_bottom = 62.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 35
 text = "Player 2"
 horizontal_alignment = 2
 
