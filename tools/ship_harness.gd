@@ -120,6 +120,16 @@ func _process(_d: float) -> void:
 			var cls = str(sc2.get_global_name()) if sc2 != null else ""
 			if cls != "":
 				print("TREE ", n.get_path(), " :: ", cls)
+	if match_at > 0 and f == match_at + 95:
+		var gm3 = r.get_node_or_null("GameManager")
+		if gm3 != null:
+			for kid in gm3.get_children():
+				if str(kid.name) != "%d_Fighter_Bilal" % int(OS.get_environment("KILL")): continue
+				var hp3 = kid.get("Parameters").get("Health")
+				print("SHH health 35 frames later: ", hp3.get("CurrentValue"))
+		var mon = r.get_node_or_null("GameMonitor")
+		if mon != null:
+			print("SHH monitor state=", mon.get("MatchState"), " winner=", mon.get("RoundWinner"), " clock=", mon.get("Clock"))
 	if match_at > 0 and f == match_at + 50:
 		shot("/tmp/ship_match.png")
 	if match_at > 0 and OS.get_environment("RESULT") == "" and paused_at < 0 and f == match_at + 80:
