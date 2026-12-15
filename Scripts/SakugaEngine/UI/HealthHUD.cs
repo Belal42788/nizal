@@ -131,8 +131,9 @@ namespace SakugaEngine.UI
             P2LostHealth.Value = P2HealthComp.LostValue;
             P1RecoveryHealth.Value = P1HealthComp.CurrentValue + P1HealthComp.RecoverableValue;
             P2RecoveryHealth.Value = P2HealthComp.CurrentValue + P2HealthComp.RecoverableValue;
-            P1Burst.Value = P1BurstComp.CurrentValue;
-            P2Burst.Value = P2BurstComp.CurrentValue;
+            //A fighter with no burst gauge used to throw here on every HUD update.
+            if (P1BurstComp != null) P1Burst.Value = P1BurstComp.CurrentValue;
+            if (P2BurstComp != null) P2Burst.Value = P2BurstComp.CurrentValue;
 
             UpdateTimer(monitor);
 

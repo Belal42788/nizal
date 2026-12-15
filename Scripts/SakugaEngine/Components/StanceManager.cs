@@ -41,7 +41,7 @@ namespace SakugaEngine
             if (nextMove.AcceptHitReactionStates && nextMove.IgnoreKnockdownHits && _owner.HitstunType >= HitstunType.KNOCKDOWN) return false;
 
             if (_owner.Parameters.SuperGauge != null && _owner.Parameters.SuperGauge.CurrentValue < nextMove.SuperGaugeRequired) return false;
-            if (!_owner.Parameters.BurstGauge.Locked && _owner.Parameters.BurstGauge.CurrentValue < nextMove.BurstRequired) return false;
+            if (_owner.Parameters.BurstGauge != null && !_owner.Parameters.BurstGauge.Locked && _owner.Parameters.BurstGauge.CurrentValue < nextMove.BurstRequired) return false;
 
             bool isDesiredHealth = _owner.Parameters.Health.CurrentValue >= nextMove.HealthRequired.X &&
                 _owner.Parameters.Health.CurrentValue <= nextMove.HealthRequired.Y;
@@ -100,7 +100,7 @@ namespace SakugaEngine
             MoveSettings moveToExecute = GetMove(moveIndex);
 
             _owner.Parameters.SuperGauge.SpendSuperGauge(moveToExecute.SuperGaugeRequired);
-            if (moveToExecute.SpendBurst) _owner.Parameters.BurstGauge.SpendBurstGauge(moveToExecute.BurstRequired);
+            if (moveToExecute.SpendBurst && _owner.Parameters.BurstGauge != null) _owner.Parameters.BurstGauge.SpendBurstGauge(moveToExecute.BurstRequired);
 
             if (moveToExecute.MoveState >= 0) 
                 _owner.StateManager.PlayState(moveToExecute.MoveState, true);
