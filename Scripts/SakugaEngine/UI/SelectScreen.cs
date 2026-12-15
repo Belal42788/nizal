@@ -60,6 +60,9 @@ namespace SakugaEngine.UI
         private bool P1Finished => P1State == CharacterSelectState.DONE;
         private bool P2Finished => P2State == CharacterSelectState.DONE;
         private bool isPlayer1SelectingStage = true;
+        //Which side the character screen last styled, so the pills are only restyled when the turn
+        //actually moves instead of every physics tick.
+        private int turnMarkerState = -1;
         private bool AllSet = false;
         private TextureRect[] characterButtons;
         private Control[] selectionMarks;
@@ -324,6 +327,7 @@ namespace SakugaEngine.UI
             BuildStageLayout(logical);
             BuildColorListLayout(logical);
             SkinTitles();
+            UpdateTurnMarker();
             fightPressed = false;
         }
 
@@ -620,6 +624,31 @@ namespace SakugaEngine.UI
             rect.Size = tex * scale;
             rect.Position += (box - rect.Size) * 0.5f;
             return new Rect2(rect.Position, rect.Size);
+        }
+
+        //The character screen showed no sign of whose turn it was: both portrait panels were the
+        //same plate and both pills the same dim outline, so in versus nothing said whether P1 was
+        //still picking or P2 was up. It gets the stage screen's marker: the picking side's pill
+        //fills gold with dark text and its panel border goes bright and thick, the other side stays
+        //a plain dim outline. Same pills, same plates, nothing drawn over anything.
+        private void UpdateTurnMarker()
+        {
+            if (SelectionMode != CharacterSelectMode.CHARACTER_SELECT)
+            {
+                //The stage screen styles the same pills itself, so hand them back to it.
+                turnMarkerState = -1;
+                return;
+            }
+
+            bool p1Turn = !P1Finished;
+            int state = p1Turn ? 1 : 0;
+            if (state == turnMarkerState) return;
+            turnMarkerState = state;
+
+            StyleTagPill(p1Pill, p1Turn);
+            StyleTagPill(cpuPill, !p1Turn);
+            StylePanelTurn(portraitPlayerPanel, p1Turn);
+            StylePanelTurn(portraitCpuPanel, !p1Turn);
         }
 
         //The turn marker, in the two states it has. Both are the same pill and the same plate the

@@ -1797,7 +1797,7 @@ anchors_preset = 0
 layout_mode = 0
 offset_right = 214.0
 offset_bottom = 69.0
-text = "PLAYER 1 WIN!"
+text = "PLAYER 1 WINS!"
 vertical_alignment = 2
 
 [node name="NamePlayer1" type="Label" parent="ResultsScreen/WinBannerP1" unique_id=386612944]
@@ -1819,7 +1819,7 @@ layout_mode = 0
 offset_left = -352.0
 offset_bottom = 69.0
 pivot_offset = Vector2(352, 0)
-text = "PLAYER 2 WIN!"
+text = "PLAYER 2 WINS!"
 horizontal_alignment = 2
 vertical_alignment = 2
 
