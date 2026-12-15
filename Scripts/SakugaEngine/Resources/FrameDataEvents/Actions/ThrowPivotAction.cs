@@ -16,11 +16,15 @@ namespace SakugaEngine.Resources
             if (Actor.CurrentGrabbedNodeID < 0) return;
 
             SakugaActor grabbedActor = GameManager.Instance.GetActor(Actor.CurrentGrabbedNodeID) as SakugaActor;
-             GD.Print(grabbedActor.Name);
             if (grabbedActor == null) return;
             if (grabbedActor.Body == null) return;
             if (grabbedActor.HitstunType != HitstunType.GRABBED) return;
-            int grabState = ThrowReaction >= 0 ? grabbedActor.StanceManager.GetCurrentStance().HitReactions[ThrowReaction] : -1;
+            int grabState = -1;
+            if (ThrowReaction >= 0 && grabbedActor.StanceManager != null)
+            {
+                int[] reactions = grabbedActor.StanceManager.GetCurrentStance().HitReactions;
+                if (reactions != null && ThrowReaction < reactions.Length) grabState = reactions[ThrowReaction];
+            }
             if (grabState >= 0) grabbedActor.StateManager.PlayState(grabState, false);
             grabbedActor.Body.SetVelocity(Vector2I.Zero);
             grabbedActor.Body.MoveTo(Actor.Body.FixedPosition + PivotPosition * new Vector2I(Actor.Body.PlayerSide, 1));

@@ -40,7 +40,7 @@ namespace SakugaEngine
             }
             if (nextMove.AcceptHitReactionStates && nextMove.IgnoreKnockdownHits && _owner.HitstunType >= HitstunType.KNOCKDOWN) return false;
 
-            if (_owner.Parameters.SuperGauge.CurrentValue < nextMove.SuperGaugeRequired) return false;
+            if (_owner.Parameters.SuperGauge != null && _owner.Parameters.SuperGauge.CurrentValue < nextMove.SuperGaugeRequired) return false;
             if (!_owner.Parameters.BurstGauge.Locked && _owner.Parameters.BurstGauge.CurrentValue < nextMove.BurstRequired) return false;
 
             bool isDesiredHealth = _owner.Parameters.Health.CurrentValue >= nextMove.HealthRequired.X &&

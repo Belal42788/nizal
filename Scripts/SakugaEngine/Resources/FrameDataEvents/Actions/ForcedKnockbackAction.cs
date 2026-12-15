@@ -28,7 +28,9 @@ namespace SakugaEngine.Resources
             if (Actor.CanHitstop() && Hitstop > 0) Actor.Hitstop.Start((uint)Hitstop);
             if (Actor.CanHitstun() && Hitstun > 0) Actor.Hitstun.Start((uint)Hitstun);
 
-            Actor.StateManager.PlayState(Actor.StanceManager.GetCurrentStance().HitReactions[KnockbackHitReaction]);
+            if (Actor.StateManager != null && Actor.StanceManager != null && Actor.StanceManager.GetCurrentStance().HitReactions != null
+                && KnockbackHitReaction >= 0 && KnockbackHitReaction < Actor.StanceManager.GetCurrentStance().HitReactions.Length)
+                Actor.StateManager.PlayState(Actor.StanceManager.GetCurrentStance().HitReactions[KnockbackHitReaction]);
 
             Actor.PushActor(
                 KnockbackTime, 

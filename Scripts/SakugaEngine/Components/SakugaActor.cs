@@ -494,7 +494,7 @@ namespace SakugaEngine
             if (StanceManager != null)
             {
                 StanceManager.Clear();
-                if (StanceManager.GetCurrentStance().HitReactions != null && StanceManager.GetCurrentStance().HitReactions.Length >= 0)
+                if (StanceManager.GetCurrentStance().HitReactions != null && StanceManager.GetCurrentStance().HitReactions.Length > 0)
                 {
                     finalHitReaction = Mathf.Clamp(finalHitReaction, 0, StanceManager.GetCurrentStance().HitReactions.Length - 1);
                     if (StateManager != null) 
@@ -676,7 +676,7 @@ namespace SakugaEngine
             if (StanceManager != null)
             {
                 StanceManager.Clear();
-                if (StanceManager.GetCurrentStance().HitReactions != null && StanceManager.GetCurrentStance().HitReactions.Length >= 0)
+                if (StanceManager.GetCurrentStance().HitReactions != null && StanceManager.GetCurrentStance().HitReactions.Length > 0)
                 {
                     if (StateManager != null)
                     {
