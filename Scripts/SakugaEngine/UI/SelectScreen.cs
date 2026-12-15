@@ -472,6 +472,16 @@ namespace SakugaEngine.UI
             //the same small pill the portrait panels use.
             HideSelectingBadge(P1SelectingStage);
             HideSelectingBadge(P2SelectingStage);
+            //Whose turn it is to pick the stage is decided by isPlayer1SelectingStage, and the
+            //legacy slabs that used to say so are hidden above, so the screen gave no sign of the
+            //active side at all. One pill in the portrait tags' style names it, and moves when
+            //the turn passes.
+            if (stageTurnP1 == null) { stageTurnP1 = MakePill(StageSelectMode, "P1 PICKING", true); stageTurnP1.Name = "StageTurnP1"; }
+            if (stageTurnP2 == null) { stageTurnP2 = MakePill(StageSelectMode, "P2 PICKING", true); stageTurnP2.Name = "StageTurnP2"; }
+            PlaceControl(stageTurnP1, logical, 335, 33, 130, 13, MenuSkin.LabelUnits);
+            PlaceControl(stageTurnP2, logical, 335, 33, 130, 13, MenuSkin.LabelUnits);
+            stageTurnP1.Visible = isPlayer1SelectingStage;
+            stageTurnP2.Visible = !isPlayer1SelectingStage;
             //The portrait pills already say which side is which, so a second pill above the
             //first only doubled it. The turn stays with the portrait pills.
 
@@ -520,6 +530,7 @@ namespace SakugaEngine.UI
                 bool keep = ctl.Name == "StagePortrait" || ctl.Name == "Title" || ctl.Name == "StageName"
                     || ctl.Name == "SongName" || ctl.Name == "SongBackground" || ctl.Name == "HBoxContainer"
                     || ctl.Name == "Arrow_Left" || ctl.Name == "Arrow_Right"
+                    || ctl.Name == "StageTurnP1" || ctl.Name == "StageTurnP2"
 ;
                 if (!keep) ctl.Visible = false;
             }
@@ -527,6 +538,7 @@ namespace SakugaEngine.UI
         }
 
         private Label stageP1Name, stageP2Name;
+        private Label stageTurnP1, stageTurnP2;
 
         //One place decides what the song line says, and it reads the list, never a literal.
         private string CurrentSongLabel()
