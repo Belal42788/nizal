@@ -188,12 +188,16 @@ namespace SakugaEngine.UI
         private Vector2 ToLocalPosition(Vector2 viewportPosition) =>
             GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition;
 
-        //The whole left half of the screen is the stick's territory; the buttons own the right.
+        //The lower left of the screen is the stick's territory: the buttons own the right, and
+        //the top margin keeps the pad clear of the health cluster and the portraits.
+        private const float PadZoneTopFraction = 0.45f;
+
         private Rect2 PadZone()
         {
             float width = UiScale.GridWidth * dp;
             float height = UiScale.GridHeight * dp;
-            return new Rect2(new Vector2(0, 0), new Vector2(width * 0.5f, height));
+            float top = height * PadZoneTopFraction;
+            return new Rect2(new Vector2(0, top), new Vector2(width * 0.5f, height - top));
         }
 
         private bool OnAnyButton(Vector2 position)
@@ -209,9 +213,10 @@ namespace SakugaEngine.UI
             float half = PadSize * dp / 2;
             float width = UiScale.GridWidth * dp;
             float height = UiScale.GridHeight * dp;
+            float top = height * PadZoneTopFraction + half;
             return new Vector2(
                 Mathf.Clamp(position.X, half, width - half),
-                Mathf.Clamp(position.Y, half, height - half));
+                Mathf.Clamp(position.Y, top, height - half));
         }
 
         private void Latch(int finger)
