@@ -5,6 +5,10 @@ var step := {}
 var match_at := -1
 var marks := {}
 
+func shot(path: String) -> void:
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path)
+
 func say(tag: String, ok: bool, detail: String) -> void:
 	print("T|", tag, "|", "PASS" if ok else "FAIL", "|", detail)
 
@@ -142,6 +146,7 @@ func _process(_d: float) -> void:
 	elif mode == "super": mode_super(r, t)
 	elif mode == "damage": mode_damage(r, t)
 	elif mode == "keyboard": mode_keyboard(r, t)
+	elif mode == "aspect": mode_aspect(r, t)
 	if f > 1400:
 		print("T|END|INFO|timeout at frame ", f)
 		get_tree().quit()
@@ -235,6 +240,31 @@ func key(code: int, pressed: bool) -> void:
 	ev.physical_keycode = code
 	ev.pressed = pressed
 	Input.parse_input_event(ev)
+
+var aspect_sizes := [Vector2i(2340,1080), Vector2i(2340,1462), Vector2i(1440,1080)]
+var aspect_i := 0
+func mode_aspect(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	if state(r) < 2: return
+	if not marks.has("a0"):
+		marks["a0"] = f
+	var el := f - int(marks["a0"])
+	var step := 40
+	var which := int(el / step)
+	if which >= aspect_sizes.size():
+		if not marks.has("adone"):
+			marks["adone"] = true
+			print("T|END|INFO|aspect done")
+			get_tree().quit()
+		return
+	if el % step == 0:
+		get_window().size = aspect_sizes[which]
+	if el % step == 6:
+		dump_hud(r)
+		shot("/tmp/aspect_%d.png" % which)
+		note("aspect.size", str(aspect_sizes[which]))
 
 func mode_keyboard(r: Node, t: Array) -> void:
 	if not in_match(r):
