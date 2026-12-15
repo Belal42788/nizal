@@ -99,7 +99,6 @@ namespace SakugaEngine
             // Ignore if you can't hit allies
             if ((HitCheck & HitChecker.ALLIES) > 0 && !GetAllies().Contains(target) && !GetAllies().Contains(target.GetMaster())) return false;
 
-            GD.Print("Hit is valid");
             return true;
         }
 
@@ -757,14 +756,12 @@ namespace SakugaEngine
             CancelConditions &= ~CancelCondition.KARA_CANCEL;
 
             int blockState = target.StanceManager.GetBlockState(profile.HitType, (byte)(profile.GuardCrush ? 2 : 1));
-            GD.Print(blockState);
 
             if (target.Parameters.SuperArmor != null && target.Parameters.SuperArmor.CurrentValue > 0)
             {
                 target.ArmorHit(actor, profile);
                 HitConfirm(target, profile.CurrentSuperGainOpp, GlobalVariables.DefaultArmorHitstop, GlobalVariables.DefaultArmorVFX, contact);
                 CancelConditions |= CancelCondition.HIT_CANCEL;
-                GD.Print("Fighter: Armor Hit");
             }
             else
             {
@@ -774,14 +771,12 @@ namespace SakugaEngine
                     {
                         target.GuardCrush(actor, profile, blockState);
                         GameManager.Instance.PlayHitNotificationByIndex((int)playerID, 10);
-                        GD.Print("Fighter: Guard Crushed!");
                         CancelConditions |= CancelCondition.HIT_CANCEL;
                     }
                     else
                     {
                         target.BlockHit(actor, profile, blockState);
                         HitPushback(target, GlobalVariables.DefaultKnockbackDuration, profile.CurrentCornerPushback);
-                        GD.Print("Fighter: Blocked!");
                     }
                     CancelConditions |= CancelCondition.BLOCK_CANCEL;
                     HitConfirm(
@@ -804,7 +799,6 @@ namespace SakugaEngine
                     target.HitDamage(actor, profile, false);
                     HitPushback(target, GlobalVariables.DefaultKnockbackDuration, profile.CurrentCornerPushback);
                     CancelConditions |= CancelCondition.HIT_CANCEL;
-                    GD.Print("Fighter: Hit!");
 
                     HitConfirm(target, profile.CurrentSuperGainSelf, profile.CurrentSeftHitstop, profile.CurrentHitVFX, contact);
 
@@ -840,7 +834,6 @@ namespace SakugaEngine
                 else if (GetMaster().Pool != null)
                     GetMaster().Pool.SpawnVFX(GlobalVariables.DefaultHitVFX, contact, Body.PlayerSide, false);
             }
-            GD.Print("Fighter: Traded!");
         }
         public void ThrowDamage(SakugaActor target, AttackProfile profile, Vector2I contact)
         {
@@ -860,7 +853,6 @@ namespace SakugaEngine
             target.ThrowHit(actor, profile, finalHitstop);
             HitConfirm(target, 0, finalHitstop, -1, Vector2I.Zero);
             //if (Brain != null && UseAI) Brain.canAdvance = true;
-            GD.Print("Fighter: Throw!");
         }
         public void ThrowTrade()
         {

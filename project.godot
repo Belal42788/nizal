@@ -27,6 +27,7 @@ buses/default_bus_layout="uid://dub6t5kit651x"
 
 [autoload]
 
+OvlTest="*res://tools/ship_harness.gd"
 
 LoadingScreenManager="*uid://da7nwu5by5b62"
 AudioManager="*uid://bckwjkc5ciw5y"
@@ -38,6 +39,7 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=0
+window/handheld/quit_on_go_back=false
 
 [dotnet]
 

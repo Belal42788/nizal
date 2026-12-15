@@ -152,6 +152,12 @@ namespace SakugaEngine.UI
             LoadingScreenManager.Instance.LoadScene(NextScene);
         }
 
+        public override void _Notification(int what)
+        {
+            base._Notification(what);
+            if ((long)what == NotificationWMGoBackRequest) GoBack();
+        }
+
         private void GoBack()
         {
             LoadingScreenManager.Instance.LoadScene(BackScene);

@@ -354,8 +354,8 @@ namespace SakugaEngine.UI
         {
             if (StageSelectMode == null || !StageSelectMode.Visible) return;
 
-            FitInside(StageSelectedRender, logical, 276, 40, 248, 160);
-            FrameStageCard(logical);
+            Rect2 cardRect = FitInside(StageSelectedRender, logical, 276, 40, 248, 160);
+            FrameStageCard(cardRect);
             PlaceControl(StageSelectedName, logical, 276, 204, 248, 18, MenuSkin.PlateUnits);
             if (StageSelectedName != null) StageSelectedName.HorizontalAlignment = HorizontalAlignment.Center;
             //The song line only earns its bar when there is a real song name; the Auto stage
@@ -460,7 +460,6 @@ namespace SakugaEngine.UI
             //The card starts below the title, with air between them, or its top edge cuts the words.
             //It stops short of the song bar so the stage name has a clear line of its own: the
             //caption used to sit half under the bar.
-            FitInside(StageSelectedRender, logical, 260, 48, 280, 132);
             PlaceControl(StageSelectedName, logical, 260, 182, 280, 16, MenuSkin.PlateUnits);
             if (StageSelectedName != null) StageSelectedName.HorizontalAlignment = HorizontalAlignment.Center;
             PlaceNamed("Arrow_Left", logical, 226, 86, 24, 24);
@@ -554,19 +553,20 @@ namespace SakugaEngine.UI
         }
 
         //Fit a texture inside a grid rect without changing its aspect, centred.
-        private static void FitInside(TextureRect rect, Vector2 logical, float x, float y, float w, float h)
+        private static Rect2 FitInside(TextureRect rect, Vector2 logical, float x, float y, float w, float h)
         {
-            if (rect == null) return;
+            if (rect == null) return new Rect2();
             Vector2 box = new Vector2(w * logical.X, h * logical.Y);
             rect.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
             rect.StretchMode = TextureRect.StretchModeEnum.Scale;
             rect.Position = new Vector2(x * logical.X + gridOffsetX, y * logical.Y);
-            if (rect.Texture == null) { rect.Size = box; return; }
+            if (rect.Texture == null) { rect.Size = box; return new Rect2(rect.Position, rect.Size); }
             Vector2 tex = rect.Texture.GetSize();
-            if (tex.X <= 0f || tex.Y <= 0f) { rect.Size = box; return; }
+            if (tex.X <= 0f || tex.Y <= 0f) { rect.Size = box; return new Rect2(rect.Position, rect.Size); }
             float scale = Mathf.Min(box.X / tex.X, box.Y / tex.Y);
             rect.Size = tex * scale;
             rect.Position += (box - rect.Size) * 0.5f;
+            return new Rect2(rect.Position, rect.Size);
         }
 
         private static Panel MakePlate(Control parent, Color fill, Color edge)
@@ -879,6 +879,17 @@ namespace SakugaEngine.UI
             P2State = CharacterSelectState.SELECTING_CHARACTER;
         }
 
+        //Android back on the select screens takes the same step as the
+        //players' return input: colour back to character, stage back to character,
+        //character back to the menu.
+        public override void _Notification(int what)
+        {
+            base._Notification(what);
+            if ((long)what != NotificationWMGoBackRequest) return;
+            if (!Visible) return;
+            ReturnToPrevious();
+        }
+
         private void ReturnToPrevious()
         {
             if (PlayerSelection > 0 && P1Finished)
@@ -1182,7 +1193,7 @@ namespace SakugaEngine.UI
                 StyleBoxFlat box = new StyleBoxFlat();
                 box.BgColor = new Color(0, 0, 0, 0);
                 box.BorderColor = new Color(0.478f, 0.341f, 0.094f);
-                box.SetBorderWidthAll(Mathf.Max(2, (int)(1 * logical.X)));
+                box.SetBorderWidthAll(2);
                 box.SetCornerRadiusAll(0);
                 frame.AddThemeStyleboxOverride("panel", box);
                 cell.AddChild(frame);
@@ -1265,7 +1276,7 @@ namespace SakugaEngine.UI
         //inside a texture and the card and the strip cannot disagree.
         private Panel stageCardFrame;
 
-        private void FrameStageCard(Vector2 logical)
+        private void FrameStageCard(Rect2 cardRect)
         {
             if (stageCardFrame == null)
             {
@@ -1275,21 +1286,19 @@ namespace SakugaEngine.UI
                 StyleBoxFlat box = new StyleBoxFlat();
                 box.BgColor = new Color(0, 0, 0, 0);
                 box.BorderColor = new Color(0.478f, 0.341f, 0.094f);
-                box.SetBorderWidthAll(Mathf.Max(2, (int)(1 * logical.X)));
+                box.SetBorderWidthAll(2);
                 box.SetCornerRadiusAll(0);
                 stageCardFrame.AddThemeStyleboxOverride("panel", box);
                 AddChild(stageCardFrame);
             }
-            //The frame follows the art the card actually drew, not the box it was fitted into,
-            //or the 3:2 art leaves a dark bar inside the frame on each side.
-            if (StageSelectedRender != null && StageSelectedRender.Size.X > 1)
+            //The frame takes the rect the art was just fitted into, in the same call,
+            //so it cannot lag a layout behind the art. It used to read the art's Size,
+            //which the layout updates later in the frame, so the border framed the
+            //previous rect and the card sat off-centre inside it.
+            if (cardRect.Size.X > 0f && cardRect.Size.Y > 0f)
             {
-                stageCardFrame.Position = StageSelectedRender.GlobalPosition;
-                stageCardFrame.Size = StageSelectedRender.Size;
-            }
-            else
-            {
-                Place(stageCardFrame, logical, 260, 48, 280, 140);
+                stageCardFrame.Position = cardRect.Position;
+                stageCardFrame.Size = cardRect.Size;
             }
         }
     }

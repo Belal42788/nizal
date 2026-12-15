@@ -171,7 +171,6 @@ namespace SakugaEngine.Collision
         {
             FixedVelocity.X *= -intensity;
             FixedVelocity.X /= 100;
-            GD.Print($"{FixedVelocity.X}, {intensity}");
         }
 
         public void BounceY(int intensity)

@@ -86,27 +86,16 @@ namespace SakugaEngine.UI
 		public void _OnGoButtonPressed()
 		{
 			Visible = false;
+			//The list is 99, 90, 60, 30, 20, 10, Unlimited. It used to be read by
+			//index against a shorter switch, so 20 gave 10 seconds and 10 gave
+			//unlimited. The number is read from the option itself now, so the list
+			//and the clock cannot drift apart again.
 			int finalRoundTime = -1;
-            switch (TimeLimitOp.Selected)
-            {
-                case 0:
-                    finalRoundTime = 99;
-                    break;
-                case 1:
-                    finalRoundTime = 90;
-                    break;
-                case 2:
-                    finalRoundTime = 60;
-                    break;
-                case 3:
-                    finalRoundTime = 30;
-                    break;
-                case 4:
-                    finalRoundTime = 10;
-                    break;
-                case 5:
-                    break;
-            }
+			if (TimeLimitOp.Selected >= 0 && TimeLimitOp.Selected < TimeLimitOp.ItemCount)
+			{
+				string chosen = TimeLimitOp.GetItemText(TimeLimitOp.Selected).Trim();
+				if (!int.TryParse(chosen, out finalRoundTime)) finalRoundTime = -1;
+			}
 			Manager.matchSettings.TimeLimit = finalRoundTime;
 			Manager.matchSettings.RoundsToWin = RoundsOp.Selected + 1;
 			Manager.matchSettings.Difficulty = (BotDifficulty)BotDiffOp.GetSelectedId();

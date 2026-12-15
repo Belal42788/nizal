@@ -190,7 +190,11 @@ namespace SakugaEngine.UI
             {
                 AudioManager.Instance.PlayMenuClip(2);
                 Visible = false;
-                Manager.mainMenu.GoTo();
+                //Versus picks its rules on the match settings screen first, so its
+                //back button has to return there. Arcade and training open this
+                //screen straight from the main menu, so they still go there.
+                if (Manager.matchSettings.SelectedMode == 1) Manager.matchMenu.GoTo();
+                else Manager.mainMenu.GoTo();
             }
 
             if (key1Confirm || key2Confirm || joy1Confirm || joy2Confirm)
@@ -263,8 +267,10 @@ namespace SakugaEngine.UI
             {
                 AudioManager.Instance.PlayMenuClip(2);
                 Visible = false;
-                Manager.mainMenu.GoTo();
-                
+                //Same rule as the return key: versus came through the match
+                //settings screen, so its back button goes there, not to the menu.
+                if (Manager.matchSettings.SelectedMode == 1) Manager.matchMenu.GoTo();
+                else Manager.mainMenu.GoTo();
             }
         }
 	}

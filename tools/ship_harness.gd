@@ -10,6 +10,8 @@ var match_at := -1
 var paused_at := -1
 var unpaused := false
 var got_win := false
+var msres = null
+var rr_at := -1
 
 func tap(a: String) -> void:
 	Input.action_press(a)
@@ -27,6 +29,24 @@ func find_named(root: Node, nm: String) -> Node:
 			return n
 	return null
 
+var insel_back_at := -1
+func insel_tick() -> void:
+	var r = get_tree().current_scene
+	if r == null: return
+	var t := tops(r)
+	if f == 30:
+		find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+	elif f == 45 and "MatchSettings" in t:
+		find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+	elif t.any(func(x): return "InputSelect" in x) and insel_back_at < 0:
+		insel_back_at = f
+	elif insel_back_at > 0 and f == insel_back_at + 20:
+		print("INSEL before back, visible: ", t)
+		get_tree().root.propagate_notification(1007)
+	elif insel_back_at > 0 and f == insel_back_at + 40:
+		print("INSEL after back, visible: ", tops(r))
+		get_tree().quit()
+
 func tops(r: Node) -> Array:
 	var vis := []
 	for n in r.find_children("*", "Control", true, false):
@@ -42,6 +62,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_window().size = Vector2i(2340, 1080)
 	var ms = load("res://MatchSettings.tres")
+	msres = ms
 	if ms != null:
 		ms.set("TimeLimit", 3)
 		ms.set("RoundsToWin", 1)
@@ -51,6 +72,9 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	f += 1
+	if OS.get_environment("INSEL") != "":
+		insel_tick()
+		return
 	var r = get_tree().current_scene
 	if r == null: return
 	var t := tops(r)
@@ -157,6 +181,37 @@ func _process(_d: float) -> void:
 		var mon = r.get_node_or_null("GameMonitor")
 		if mon != null:
 			print("SHH monitor state=", mon.get("MatchState"), " winner=", mon.get("RoundWinner"), " clock=", mon.get("Clock"))
+	if in_stage and stage_at > 0 and f == stage_at + 30:
+		var frame = find_named(r, "StageCardFrame")
+		var art = find_named(r, "StagePortrait")
+		if art == null:
+			for cand in r.find_children("*", "TextureRect", true, false):
+				if "StageSelectedRender" in str(cand.name) or str(cand.name) == "StagePortrait": art = cand
+		print("CARD frame=", frame.global_position if frame else "?", " size=", frame.size if frame else "?", " art=", art.global_position if art else "?", " size=", art.size if art else "?")
+	if match_at > 0:
+		var gm5 = r.get_node_or_null("GameMonitor")
+		if gm5 != null and int(gm5.get("MatchState")) == 3 and rr_at < 0: rr_at = f
+	if rr_at > 0 and f == rr_at + 10 and not has_meta("back1"):
+		set_meta("back1", true)
+		get_tree().root.propagate_notification(1007)
+		await get_tree().process_frame
+		var pm1 = find_named(r, "PauseMenu")
+		print("BACK1 pause visible=", pm1.visible if pm1 else "no node", " state=", r.get_node("GameMonitor").get("MatchState"))
+	if rr_at > 0 and f == rr_at + 25 and not has_meta("hpchk"):
+		set_meta("hpchk", true)
+		var gmx = r.get_node_or_null("GameManager")
+		if gmx != null:
+			var hp := []
+			for kid in gmx.get_children():
+				if str(kid.name).contains("Fighter_"):
+					hp.append(str(kid.get("Parameters").get("Health").get("CurrentValue")) + "/" + str(kid.get("Parameters").get("Health").get("MaxValue")))
+			print("HITS health after 25 frames of fight: ", hp)
+	if rr_at > 0 and f == rr_at + 25 and not has_meta("back2"):
+		set_meta("back2", true)
+		get_tree().root.propagate_notification(1007)
+		await get_tree().process_frame
+		var pm2 = find_named(r, "PauseMenu")
+		print("BACK2 pause visible=", pm2.visible if pm2 else "no node")
 	if match_at > 0 and f == match_at + 50:
 		shot("/tmp/ship_match.png")
 	if match_at > 0 and OS.get_environment("RESULT") == "" and paused_at < 0 and f == match_at + 80:
@@ -188,7 +243,17 @@ func _process(_d: float) -> void:
 		if f > 40 and "MainMenu" in t and once("versus"):
 			find_named(r, "MainMenu").call("_OnVersusButtonPressed")
 		elif f > 40 and "MatchSettings" in t and once("go"):
-			find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+			var mset = find_named(r, "MatchSettings")
+			var op = mset.get("TimeLimitOp")
+			var gm0 = r.get_node_or_null("GameManager")
+			var mres = gm0.get("Match") if gm0 != null else null
+			for idx in [0, 3, 4, 5, 6]:
+				op.set("selected", idx)
+				mset.call("_OnGoButtonPressed")
+				print("TL idx=", idx, " text=", op.get_item_text(idx), " -> TimeLimit=", msres.get("TimeLimit") if msres != null else "?")
+				mset.set("visible", true)
+			op.set("selected", 4)
+			mset.call("_OnGoButtonPressed")
 		elif t.any(func(x): return "InputSelect" in x):
 			var ism = find_named(r, "InputSelect")
 			if once("p1dev") and ism: ism.call("_onButton_P1_Pressed")

@@ -512,6 +512,22 @@ namespace SakugaEngine.Game
             }
         }
 
+        //The Android back button used to close the app mid-match, because the
+        //project let the system handle it. It now does what a player expects:
+        //resume if paused, pause if a round is running, leave the results screen
+        //if the match is over. A locked mode (no pause allowed) ignores it.
+        public override void _Notification(int what)
+        {
+            base._Notification(what);
+            if ((long)what != NotificationWMGoBackRequest) return;
+            if (Monitor == null || Match == null) return;
+
+            if (paused) { CallDeferred("PauseControl", false); return; }
+            if (Monitor.MatchState == MatchState.RESULTS) { CallDeferred("ReturnToMenu"); return; }
+            if (Match.SelectedModeSettings.PauseMode != PauseMode.LOCK && Monitor.MatchState == MatchState.ROUND_RUNNING)
+                CallDeferred("PauseControl", true);
+        }
+
         public void PauseControl(bool pause)
         {
             if (Match.SelectedModeSettings.PauseMode == PauseMode.LOCK) return;

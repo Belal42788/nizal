@@ -12,6 +12,15 @@ namespace SakugaEngine.UI
 		[Export] public MatchSettingsMenu matchMenu;
 
 
+		//Android back on the menu screens steps up one level, the same as the
+		//on-screen BACK button, instead of closing the app.
+		public override void _Notification(int what)
+		{
+			if ((long)what != NotificationWMGoBackRequest) return;
+			if (matchMenu != null && matchMenu.Visible) { matchMenu._OnBackButtonPressed(); return; }
+			if (inputMenu != null && inputMenu.Visible) { inputMenu._onButton_Back_Pressed(); return; }
+		}
+
 		// Called when the node enters the scene tree for the first time.
 		public override void _Ready()
 		{
