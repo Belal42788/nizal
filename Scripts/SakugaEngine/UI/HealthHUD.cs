@@ -62,6 +62,11 @@ namespace SakugaEngine.UI
             //The lane each name has is the box it is authored in, measured before any name is
             //written into it: a label grows to hold its text, so measuring it afterwards would
             //always say the text fits.
+            //A long name must never push its box outward. Player 1's box keeps its left edge and
+            //grows away from the centre, player 2's keeps its right edge, so a name can never
+            //reach the portrait on the outside or the timer on the inside.
+            if (P1Name != null) P1Name.GrowHorizontal = Control.GrowDirection.End;
+            if (P2Name != null) P2Name.GrowHorizontal = Control.GrowDirection.Begin;
             nameLaneP1 = P1Name != null ? P1Name.Size.X : 0f;
             nameLaneP2 = P2Name != null ? P2Name.Size.X : 0f;
             if (P1Name != null) P1Name.MinimumSizeChanged += () => FitName(P1Name, nameLaneP1);
