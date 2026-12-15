@@ -132,6 +132,7 @@ func _process(_d: float) -> void:
 	elif mode == "restart": mode_restart(r, t)
 	elif mode == "super": mode_super(r, t)
 	elif mode == "damage": mode_damage(r, t)
+	elif mode == "keyboard": mode_keyboard(r, t)
 	if f > 1400:
 		print("T|END|INFO|timeout at frame ", f)
 		get_tree().quit()
@@ -218,6 +219,37 @@ func mode_round(r: Node, t: Array) -> void:
 		var t2 := tops(r)
 		say("back.results", visible_has(t2, "MainMenu"), "scene " + str(r.name) + " visible 180 frames after back on results: " + str(t2))
 		print("T|END|INFO|round done")
+		get_tree().quit()
+
+func key(code: int, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+func mode_keyboard(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	var fs := fighters(r)
+	if fs.size() < 2: return
+	if state(r) != 3: return
+	var g = fs[0].get("Parameters").get("SuperGauge")
+	if not marks.has("kb"):
+		marks["kb"] = f
+		g.set("CurrentValue", int(g.get("MaxValue")))
+		note("keyboard.gauge", str(g.get("CurrentValue")))
+		return
+	var el := f - int(marks["kb"])
+	if el == 5: key(65, true)      # A: k1_left
+	if el == 12: key(79, true)     # O: k1_face_e
+	if el == 20: key(79, false)
+	if el == 26: key(65, false)
+	if el == 70 and not marks.has("done"):
+		marks["done"] = true
+		var now := int(g.get("CurrentValue"))
+		say("keyboard.super", now < int(g.get("MaxValue")), "gauge " + str(now) + " of " + str(g.get("MaxValue")) + " after holding back and pressing E")
+		print("T|END|INFO|keyboard done")
 		get_tree().quit()
 
 func mode_damage(r: Node, t: Array) -> void:
