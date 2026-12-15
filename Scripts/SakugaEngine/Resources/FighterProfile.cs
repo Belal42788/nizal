@@ -13,6 +13,8 @@ namespace SakugaEngine.Resources
         [Export] public Texture2D VictoryRender;
         [Export] public Texture2D OnlineIcon;
         [Export(PropertyHint.MultilineText)] public string Bio;
+        //Placeholder art is not drawn large on the select screen
+        [Export] public bool PlaceholderArt = false;
         [Export] public int AutoStage = 0;
         [Export] public int AutoBGM = 0;
     }

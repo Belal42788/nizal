@@ -28,6 +28,7 @@ namespace SakugaEngine.Collision
         public HitboxState CurrentHitbox = null;
         public List<uint> HitBodies = new List<uint>();
         public bool IsMovable = true;
+        private bool _warnedNullPushbox;
         public bool IsLeftSide;
         public bool ProximityBlocked;
         public bool HitConfirmed;
@@ -203,7 +204,17 @@ namespace SakugaEngine.Collision
                 Vector2I Side = new Vector2I(PlayerSide, 1);
 
                 if (CurrentHitbox.HitboxData.Pushbox == null)
+                {
+                    //A spawnable (a projectile) is meant to carry no pushbox: it must not shove
+                    //fighters, so its missing box is correct behaviour and not a fault to report.
+                    bool spawnable = _owner != null && _owner.GetMaster() != null;
+                    if (!_warnedNullPushbox && !spawnable)
+                    {
+                        _warnedNullPushbox = true;
+                        GD.PushWarning($"[NIZAL] PhysicsBody {ID} loaded hitbox settings with no Pushbox: this fighter will not be pushed apart from the other.");
+                    }
                     Pushbox.UpdateCollider(FixedPosition + Vector2I.Zero, Vector2I.Zero);
+                }
                 else
                     Pushbox.UpdateCollider(FixedPosition + (CurrentHitbox.HitboxData.Pushbox.Center * Side), CurrentHitbox.HitboxData.Pushbox.Size);
                 

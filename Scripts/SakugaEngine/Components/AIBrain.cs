@@ -20,7 +20,6 @@ namespace SakugaEngine
         private int[] currentCommandList = new int[1];
         private int currentCommand = 0;
         private int currentInputIndex = 0;
-        private int currentDecisionRate;
         public bool canAdvance;
         public bool inputFinished = true;
         public bool blocking;
@@ -55,7 +54,26 @@ namespace SakugaEngine
                     break;
             }
 
-            currentDecisionRate = 60;
+            //A level with no asset of its own must never hand the brain a null behaviour: the CPU
+            //would throw on its first decision and never move. Easy is the authored floor, and if
+            //even that is missing any authored behaviour beats none.
+            if (currentBehavior == null) currentBehavior = data.BehaviorEasy;
+            if (currentBehavior == null) currentBehavior = FirstBehavior();
+            if (currentBehavior == null)
+                GD.PushError($"{_owner.Name}: no AI behaviour asset on {data.ResourcePath}, the CPU has nothing to play.");
+        }
+
+        //Last resort so a half-filled AIData cannot freeze the opponent
+        private AIBehavior FirstBehavior()
+        {
+            AIBehavior[] all =
+            {
+                data.BehaviorBeginner, data.BehaviorEasy, data.BehaviorMedium,
+                data.BehaviorHard, data.BehaviorVeryHard, data.BehaviorPro
+            };
+            foreach (AIBehavior behavior in all)
+                if (behavior != null) return behavior;
+            return null;
         }
 
         private int UpdateDecisionRateFree()
@@ -299,6 +317,9 @@ namespace SakugaEngine
             int curr = currentCommandList[currentCommand];
             if (curr < 0) { _owner.Inputs.InsertToHistory(0); return; }
 
+            //Teching and recovery swap the list without rewinding, so the old index can be past the end
+            if (currentInputIndex >= data.Actions[curr].Inputs.Length) currentInputIndex = 0;
+
             inputTick++;
             inputFinished = currentInputIndex >= data.Actions[curr].Inputs.Length - 1;
             _owner.Inputs.InsertToHistory(GenerateInput(data.Actions[curr].Inputs[currentInputIndex]));
@@ -405,6 +426,8 @@ namespace SakugaEngine
             if ((input.Buttons & ButtonInputs.FACE_D) > 0)
                 result |= PlayerInputs.FACE_D;
 
+            if ((input.Buttons & ButtonInputs.FACE_E) > 0)
+                result |= PlayerInputs.FACE_E;
             return result;
         }
     }

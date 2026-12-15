@@ -115,6 +115,28 @@ namespace PleaseResync
         public abstract int FrameAdvantageDifference();
         public abstract uint RollbackFrames();
         public abstract uint AverageRollbackFrames();
+        //What this side is about to play, and what the other side says it is about to play.
+        public ulong LocalMatchFingerprint;
+        public string LocalMatchDescription = "";
+        public ulong RemoteMatchFingerprint;
+        public string RemoteMatchDescription = "";
+
+        //True once the peer has confirmed it received our fingerprint, not merely sent its own.
+        public bool RemoteAcknowledged;
+
+        public void HandleMatchConfig(ulong fingerprint, string description, bool receipt, uint fromDevice)
+        {
+            if (fingerprint != 0)
+            {
+                RemoteMatchFingerprint = fingerprint;
+                RemoteMatchDescription = description;
+            }
+            if (receipt) RemoteAcknowledged = true;
+            else SendMatchConfigTo(fromDevice, true);
+        }
+
+        public abstract void SendMatchConfigTo(uint deviceId, bool receipt);
+
         public abstract int State();
     }
 }

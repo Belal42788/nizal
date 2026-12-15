@@ -161,6 +161,9 @@ namespace PleaseResync
                 case DeviceInputAckMessage inputAckMessage:
                     UpdateAckedInputFrame(inputAckMessage);
                     break;
+                case MatchConfigMessage matchConfigMessage:
+                    _session.HandleMatchConfig(matchConfigMessage.Fingerprint, matchConfigMessage.Description, matchConfigMessage.Receipt, Id);
+                    break;
                 case HealthCheckMessage healthCheckMessage:
                     Health.Add((healthCheckMessage.Frame, healthCheckMessage.Checksum));
                     break;

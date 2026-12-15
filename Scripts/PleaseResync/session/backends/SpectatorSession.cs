@@ -163,6 +163,11 @@ namespace PleaseResync
             throw new System.NotImplementedException();
         }
 
+        public override void SendMatchConfigTo(uint deviceId, bool receipt)
+        {
+            //A spectator never starts a match, so it has no configuration to agree on.
+        }
+
         public override int State()
         {
             throw new System.NotImplementedException();

@@ -8,6 +8,7 @@ namespace PleaseResync
     [Union(3, typeof(DeviceInputAckMessage))]
     [Union(4, typeof(HealthCheckMessage))]
     [Union(5, typeof(PingMessage))]
+    [Union(6, typeof(MatchConfigMessage))]
     [MessagePackObject]
     public abstract class DeviceMessage
     {
@@ -85,5 +86,21 @@ namespace PleaseResync
         public bool Returning;
 
         public override string ToString() { return $"{typeof(PingMessage)}: {new { PingTime, Returning }}"; }
+    }
+
+    //What each side thinks it is about to play. Two peers that disagree would start a match
+    //with different characters or stage and desync, so they compare this before frames start.
+    [MessagePackObject]
+    public class MatchConfigMessage : DeviceMessage
+    {
+        [Key(1)]
+        public ulong Fingerprint;
+        [Key(2)]
+        public string Description;
+        //True when this message is only confirming that the sender received ours.
+        [Key(3)]
+        public bool Receipt;
+
+        public override string ToString() { return $"{typeof(MatchConfigMessage)}: {new { Fingerprint, Description, Receipt }}"; }
     }
 }

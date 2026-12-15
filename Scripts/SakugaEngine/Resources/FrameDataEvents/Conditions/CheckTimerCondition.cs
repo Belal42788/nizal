@@ -13,7 +13,7 @@ namespace SakugaEngine.Resources
         {
             if (Actor.Parameters == null) return false;
             FrameTimer timer = null;
-            if (ByIndex >= 0) Actor.Parameters.GetTimer(ByIndex);
+            if (ByIndex >= 0) timer = Actor.Parameters.GetTimer(ByIndex);
             else if (ByName != "") timer = Actor.Parameters.GetTimer(ByName);
             if (timer == null) return false;
 

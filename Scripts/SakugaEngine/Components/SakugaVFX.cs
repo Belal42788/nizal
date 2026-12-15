@@ -26,8 +26,31 @@ namespace SakugaEngine
         public void SetMaster(SakugaActor newMaster) => _master = newMaster;
         public SakugaActor GetMaster() => _master;
 
+        static readonly System.Collections.Generic.HashSet<string> _reportedUnresolved = new System.Collections.Generic.HashSet<string>();
+
+        //A pooled VFX is built with Instantiate() and added to the game, and exported
+        //node references on such an object can come back null. Resolve the declared
+        //paths once the node is in the tree, before the first render.
+        public override void _Ready()
+        {
+            base._Ready();
+            if (Graphics == null) Graphics = GetNodeOrNull<Node3D>("Graphics");
+            if (Player == null) Player = GetNodeOrNull<AnimationPlayer>("Graphics/Visuals/AnimationPlayer");
+            if (Sound == null) Sound = GetNodeOrNull<SoundQueue>("SFX");
+        }
+
         public override void Render()
         {
+            //A VFX that cannot draw reports once and costs the rest of the frame nothing.
+            if (Graphics == null || Player == null)
+            {
+                //Hide it as well as skipping the work: a pooled visual that cannot be
+                //animated would otherwise stay visible wherever its last life left it.
+                if (Graphics != null) Graphics.Visible = false;
+                if (_reportedUnresolved.Add(Name.ToString()))
+                    GD.PushWarning($"[NIZAL] VFX {Name} cannot draw: graphicsNull={Graphics == null} playerNull={Player == null}");
+                return;
+            }
             Graphics.Visible = IsActive;
             if (!IsActive) return;
             

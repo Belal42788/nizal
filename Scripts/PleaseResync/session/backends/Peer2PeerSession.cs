@@ -18,6 +18,8 @@ namespace PleaseResync
         private readonly SessionAdapter _sessionAdapter;
 
         private Sync _sync;
+        private bool _matchConfigSent;
+        private uint _nextMatchConfigSend;
         private Device _localDevice;
         private uint _numSpectators;
 
@@ -70,6 +72,28 @@ namespace PleaseResync
             if (OfflinePlay) return;
 
             Debug.Assert(_allDevices.All(device => device != null), "All devices must be Set/Added before calling Poll");
+
+            //Tell the other side what we are about to play, once, as soon as the link exists.
+            //Keep asking until the other side answers: the send is unreliable, so one send proves nothing.
+            bool needAnswer = !RemoteAcknowledged &&
+                PleaseResync.Platform.GetCurrentTimeMS() > _nextMatchConfigSend;
+            if (!_matchConfigSent || needAnswer)
+            {
+                bool anyPeer = _allDevices.Any(device => device.Type == Device.DeviceType.Remote);
+                if (anyPeer)
+                {
+                    _nextMatchConfigSend = PleaseResync.Platform.GetCurrentTimeMS() + 500;
+                    bool sent = false;
+                    foreach (var device in _allDevices)
+                    {
+                        if (device.Type != Device.DeviceType.Remote) continue;
+                        //Retry until a send actually lands: before the peer connects there is nobody to send to.
+                        uint wrote = SendMessageTo(device.Id, new MatchConfigMessage { Fingerprint = LocalMatchFingerprint, Description = LocalMatchDescription });
+                        if (wrote > 0) sent = true;
+                    }
+                    _matchConfigSent = sent;
+                }
+            }
 
             if (!IsRunning())
             {
@@ -128,6 +152,16 @@ namespace PleaseResync
 
             Poll();
             return _sync.AdvanceSync(_localDevice.Id, localInput);
+        }
+
+        public override void SendMatchConfigTo(uint deviceId, bool receipt)
+        {
+            SendMessageTo(deviceId, new MatchConfigMessage
+            {
+                Fingerprint = LocalMatchFingerprint,
+                Description = LocalMatchDescription,
+                Receipt = receipt
+            });
         }
 
         internal protected override uint SendMessageTo(uint deviceId, DeviceMessage message)

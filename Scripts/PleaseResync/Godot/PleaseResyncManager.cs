@@ -17,6 +17,20 @@ namespace PleaseResync
         private bool Replay;
 
         public bool UseLAN = false;
+        //What this side is about to play; overridden by the game. Compared with the peer's answer
+        //before frames start, because two peers playing different matches is a desync.
+        protected virtual ulong MatchFingerprint => 0;
+        protected virtual string MatchDescription => "";
+        private bool MatchConfigDifferent =>
+            session != null && !session.IsOffline() && session.RemoteMatchFingerprint != 0 &&
+            session.RemoteMatchFingerprint != session.LocalMatchFingerprint;
+        //Frames start only when both sides have each other's answer and they agree.
+        private bool MatchConfigAgreed =>
+            session == null || session.IsOffline() ||
+            (session.RemoteMatchFingerprint == session.LocalMatchFingerprint && session.RemoteAcknowledged);
+        public string MatchGateText = "";
+        //Overridden by the game so a room can require a shared code.
+        protected virtual string RoomKey => "ok";
         [Export] protected bool UseSeparateThread = false;
         [Export] protected ushort FrameDelay = 2;
         [Export] protected ushort SimulatedFrameDelay = 0;
@@ -44,6 +58,10 @@ namespace PleaseResync
         string PingText;
         string RollbackText;
         List<ReplayInputs> RecordedInputs = new List<ReplayInputs>();
+        //Neutral input for a frame that was never recorded, sized for this session.
+        private byte[] _neutralInputs = Array.Empty<byte>();
+        //Surfaced to the player instead of a silent failure: dial exhaustion or a port we could not open.
+        public string NetFailure = "";
 
         private Thread GameThread;
         private System.Threading.Mutex mutex = new System.Threading.Mutex();
@@ -74,6 +92,15 @@ namespace PleaseResync
             sessionState.Render();
             mutex.ReleaseMutex();
 
+            if (adapter is LiteNetLibSessionAdapter liteAdapter)
+            {
+                if (!liteAdapter.Bound)
+                    NetFailure = $"Could not open port {PlayerPorts[DEVICE_ID]}";
+                else if (liteAdapter.DialFailed)
+                    NetFailure = liteAdapter.DialFailure;
+                else if (!string.IsNullOrEmpty(liteAdapter.Rejected))
+                    NetFailure = liteAdapter.Rejected;
+            }
             if (SimulationInfo != null) SimulationInfo.Text = NotificationText();
             if (RollbackInfo != null) RollbackInfo.Text = RollbackText;
             if (PingInfo != null) PingInfo.Text = PingText;
@@ -111,6 +138,12 @@ namespace PleaseResync
 
             //if (UseLAN)
             adapter = new LiteNetLibSessionAdapter(PlayerAddresses[DEVICE_ID], (ushort)PlayerPorts[DEVICE_ID]);
+            //Device 0 hosts: it listens and accepts. Everyone else dials, so only one side initiates.
+            if (adapter is LiteNetLibSessionAdapter liteAdapter)
+            {
+                liteAdapter.ConnectOnAdd = DEVICE_ID != 0;
+                liteAdapter.RoomKey = RoomKey;
+            }
             //else
                 //adapter = new EOSSessionAdapter();
 
@@ -163,9 +196,12 @@ namespace PleaseResync
                 GD.Print($"Spectator device id {DEVICE_ID} connected to player ID {targetDevice}");
             }
 
+            ResetRecording();
             Spectating = spectate;
             Replay = false;
             Started = true;
+            session.LocalMatchFingerprint = MatchFingerprint;
+            session.LocalMatchDescription = MatchDescription;
 
             StartGameThread();
         }
@@ -181,6 +217,7 @@ namespace PleaseResync
             if (RollbackInfo != null) RollbackInfo.Text = "";
             if (PingInfo != null) PingInfo.Text = "";
 
+            ResetRecording();
             Spectating = false;
             Replay = false;
             Started = true;
@@ -199,6 +236,12 @@ namespace PleaseResync
             if (RollbackInfo != null) RollbackInfo.Text = "";
             if (PingInfo != null) PingInfo.Text = "";
 
+            //The recording is the thing being replayed: it must not be cleared here.
+            if (RecordedInputs.Count == 0)
+            {
+                NetFailure = "Nothing to replay";
+                return;
+            }
             Spectating = false;
             Replay = true;
             Started = true;
@@ -228,10 +271,32 @@ namespace PleaseResync
         {
             if (!session.IsOffline()) session.Poll();
 
+            if (MatchConfigDifferent)
+            {
+                MatchGateText = $"Selections differ: you have {session.LocalMatchDescription}, they have {session.RemoteMatchDescription}";
+                return;
+            }
+            if (!MatchConfigAgreed)
+            {
+                MatchGateText = session != null && session.RemoteMatchFingerprint == 0
+                    ? "Waiting for the other player's selections..."
+                    : "Waiting for the other player to confirm they received yours...";
+                return;
+            }
+            MatchGateText = "";
+
             if (session.IsRunning())
             {
                 if (Replay)
                     LastInput = ReadInputs(session.Frame());
+                else if (!session.IsOffline())
+                {
+                    //Online: one slot per device, and it is this device's own slot. Sampling slot 0
+                    //on both peers is what stopped a guest from ever playing as player 2.
+                    byte[] inputs = SyncTest ? GetRandomInput() : sessionState.GetLocalInput((int)DEVICE_ID, (int)InputSize);
+                    if (LastInput == null || LastInput.Length != InputSize) LastInput = new byte[InputSize];
+                    Array.Copy(inputs, 0, LastInput, 0, Math.Min(inputs.Length, LastInput.Length));
+                }
                 else
                     for (int i = 0; i < LastInput.Length / InputSize; i++)
                     {
@@ -294,6 +359,8 @@ namespace PleaseResync
 
         private string NotificationText()
         {
+            if (!string.IsNullOrEmpty(NetFailure)) return NetFailure;
+            if (!string.IsNullOrEmpty(MatchGateText)) return MatchGateText;
             if (Spectating) return SimulationText;
 
             switch (session.State())
@@ -334,17 +401,30 @@ namespace PleaseResync
             return finalString;
         }
 
+        //A recording that survives into the next match is a corruption waiting for the second game.
+        private void ResetRecording()
+        {
+            _neutralInputs = new byte[LastInput == null ? InputSize : LastInput.Length];
+            RecordedInputs.Clear();
+            RecordedInputs.Add(new ReplayInputs(_neutralInputs));
+        }
+
         private void RecordInput(int frame, byte[] inputs)
         {
-            if (frame >= RecordedInputs.Count)
-                RecordedInputs.Add(new ReplayInputs());
-            
+            //Frames do not always arrive in order or one at a time (rollback replays frames),
+            //so grow the recording to cover the frame instead of assuming it is the next one.
+            while (frame >= RecordedInputs.Count)
+                RecordedInputs.Add(new ReplayInputs(_neutralInputs));
+
             RecordedInputs[frame] = new ReplayInputs(inputs);
         }
 
         private byte[] ReadInputs(int frame)
         {
-            return RecordedInputs[frame].inputs;
+            if (frame < 0 || frame >= RecordedInputs.Count) return _neutralInputs;
+            byte[] stored = RecordedInputs[frame].inputs;
+            if (stored == null || stored.Length == 0) return _neutralInputs;
+            return stored;
         }
 
         private byte[] GetRandomInput()

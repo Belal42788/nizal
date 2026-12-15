@@ -26,6 +26,23 @@ namespace SakugaEngine.UI
             scroll.GetVScrollBar().Scale = Vector2.Zero;
         }
 
+        //Rows are sized from the list's own rect, not from the element scene's 300x45 default, so
+        //the swatches fill the panel they sit in at any aspect instead of overflowing it.
+        public void FitRows(Vector2 rowSize, int fontSize)
+        {
+            if (elements == null) return;
+            foreach (ColorSelectionElement element in elements)
+            {
+                if (element == null) continue;
+                if (element.CustomMinimumSize == rowSize) continue;
+                element.CustomMinimumSize = rowSize;
+                if (element.GetNodeOrNull<Label>("Label") is Label label)
+                    label.AddThemeFontSizeOverride("font_size", fontSize);
+            }
+        }
+
+        public bool HasRows => elements != null && elements.Length > 0;
+
         public void Deactivate()
         {
             foreach (Control child in contents.GetChildren())

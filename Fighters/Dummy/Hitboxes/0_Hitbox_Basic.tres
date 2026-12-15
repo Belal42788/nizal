@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="HitboxSettings" format=3 uid="uid://b5x4otrs0q04d"]
 
 [ext_resource type="Script" uid="uid://dxuwyhds75mce" path="res://Scripts/SakugaEngine/Resources/HitboxSettings.cs" id="1_7s4vp"]
+[ext_resource type="Resource" uid="uid://bwffnan18ibt8" path="res://Fighters/Shared/HitboxPresets/Pushbox_Idle.tres" id="2_pb"]
 [ext_resource type="Script" uid="uid://c0y740kryylcs" path="res://Scripts/SakugaEngine/Resources/HitboxElement.cs" id="1_a68yr"]
 
 [sub_resource type="Resource" id="Resource_tm223"]
@@ -10,4 +11,5 @@ Size = Vector2i(12000, 10000)
 
 [resource]
 script = ExtResource("1_7s4vp")
+Pushbox = ExtResource("2_pb")
 Hitboxes = [SubResource("Resource_tm223")]

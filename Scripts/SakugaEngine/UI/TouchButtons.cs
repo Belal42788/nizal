@@ -15,8 +15,15 @@ namespace SakugaEngine.UI
     public partial class TouchButtons : Control
     {
 
-        private const float Margin = 20; //dp
         private const int HoldTicks = 2; //A simulated press is seen on the following physics tick
+
+        //One set of plate constants for every menu screen. A plate measured in these grid units
+        //lands on the art it belongs to at any aspect, and a label plate is wide enough for the
+        //longest word the menus use (BACK, SONG -), so no plate is ever sized from its lettering.
+        public const float ArrowCell = 40;  //square arrow plate
+        public const float PlateW = 100;    //BACK, OK and the song keys, wide enough for "SONG -" at plate type
+        public const float PlateH = 36;
+        public const float Inset = 20;      //fixed inner margin of the grid
 
         private readonly Func<TouchSpace, IEnumerable<TouchButton>> layout;
         private readonly Queue<string> queue = new();
@@ -28,13 +35,10 @@ namespace SakugaEngine.UI
             layout = buttons;
         }
 
-        public static float UnitsPerDp(CanvasItem item)
-        {
-            float unitsPerPixel = item.GetViewportRect().Size.Y / Mathf.Max(DisplayServer.WindowGetSize().Y, 1);
-
-            return DisplayServer.ScreenGetDpi() / 160f * unitsPerPixel;
-        }
-
+        //One unit of the 800x360 grid every menu in this game is drawn on. A plate measured in
+        //grid units lands on the art it belongs to at any aspect and on any screen, and it is
+        //the same size on a phone as in a capture. Reading the screen's dpi here instead was
+        //what made the plates four times bigger on a phone than in a frame of the same build.
         public override void _Ready()
         {
             MouseFilter = MouseFilterEnum.Ignore;
@@ -87,40 +91,43 @@ namespace SakugaEngine.UI
             if (IsVisibleInTree()) QueueRedraw();
         }
 
+        //One plate for every menu tap target, so BACK, OK, the arrows and the song keys read
+        //as the same control as the pills on the screens behind them.
+        private static readonly Color PlateFill = new Color(0.106f, 0.098f, 0.078f, 0.92f);
+        private static readonly Color PlateEdge = new Color(0.478f, 0.341f, 0.094f, 1f);
+        private static readonly Color PlateText = new Color(0.937f, 0.898f, 0.796f, 1f);
+        private static Font plateFont;
+
         public override void _Draw()
         {
             TouchSpace space = Space();
-            Font font = ThemeDB.FallbackFont;
-            int fontSize = (int)(14 * space.Dp);
-
+            plateFont ??= GD.Load<Font>("res://assets/fonts/PressStart2P-Regular.ttf") ?? ThemeDB.FallbackFont;
+            Font font = plateFont;
             foreach (TouchButton button in layout(space))
             {
                 //A button without a label is an invisible tap zone over existing art
                 if (button.Label == null) continue;
-                DrawRect(button.Area, new Color(0, 0, 0, 0.45f));
-                DrawRect(button.Area, new Color(1, 1, 1, 0.6f), false, space.Dp);
+                //The plate is the constant and the lettering comes from the game's type set, so a
+                //plate label is the same size as every other plate label in the game.
+                int fontSize = MenuSkin.Px(MenuSkin.PlateUnits);
+                DrawRect(button.Area, PlateFill);
+                DrawRect(button.Area, PlateEdge, false, Mathf.Max(1f, space.Dp));
 
                 Vector2 text = new Vector2(button.Area.Position.X, button.Area.GetCenter().Y + fontSize * 0.35f);
-                DrawString(font, text, button.Label, HorizontalAlignment.Center, button.Area.Size.X, fontSize);
+                DrawString(font, text, button.Label, HorizontalAlignment.Center, button.Area.Size.X, fontSize, PlateText);
             }
         }
 
         private TouchSpace Space()
         {
-            float dp = UnitsPerDp(this);
-            Vector2 view = GetViewportRect().Size;
-            float unitsPerPixel = view.Y / Mathf.Max(DisplayServer.WindowGetSize().Y, 1);
+            float dp = UiScale.Dp;
 
-            //Same safe-area rule as the fight controls
-            Rect2I safe = DisplayServer.GetDisplaySafeArea();
-            Vector2I screen = DisplayServer.ScreenGetSize();
-            float left = Mathf.Max(safe.Position.X, 0) * unitsPerPixel + Margin * dp;
-            float top = Mathf.Max(safe.Position.Y, 0) * unitsPerPixel;
+            //The grid the screens are drawn on: 800x360, scaled to fit and centred across the
+            //width, top-aligned like SelectScreen's own placement. The safe rect is that grid,
+            //not a guess at the device's screen insets, so a plate sits where the art sits.
+            float offsetX = UiScale.OffsetX;
 
-            float right = view.X - Mathf.Max(screen.X - safe.End.X, 0) * unitsPerPixel - Margin * dp;
-            float bottom = view.Y - Mathf.Max(screen.Y - safe.End.Y, 0) * unitsPerPixel - Margin * dp;
-
-            return new TouchSpace(dp, new Rect2(left, top, right - left, bottom - top));
+            return new TouchSpace(dp, new Rect2(offsetX, 0, UiScale.GridWidth * dp, UiScale.GridHeight * dp));
         }
     }
 }

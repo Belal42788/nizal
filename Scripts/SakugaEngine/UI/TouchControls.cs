@@ -16,21 +16,21 @@ namespace SakugaEngine.UI
         private const float PadDeadZone = 18; //Leaves 48 dp for each direction
 
         private const float ButtonSize = 52;
-        private const float SpecialSize = 48;
         private const float Gap = 10;
         private const float Margin = 20;
 
+        //No super move in this game, so there is no special button: four attack buttons only.
         private static readonly string[] Actions =
-            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d", "face_e" };
-        private static readonly string[] Labels = { "LP", "RP", "LK", "RK", "SP" };
+            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d" };
+        private static readonly string[] Labels = { "LP", "RP", "LK", "RK" };
         private const int FirstButton = 4; //Index of face_a in Actions
 
         private readonly MatchSettings match;
         private readonly Dictionary<int, Vector2> fingers = new();
         private readonly HashSet<int> padFingers = new();
-        private readonly bool[] latched = new bool[9]; //Keeps taps shorter than one tick
-        private readonly bool[] pressed = new bool[9];
-        private readonly Rect2[] buttons = new Rect2[5];
+        private readonly bool[] latched = new bool[8]; //Keeps taps shorter than one tick
+        private readonly bool[] pressed = new bool[8];
+        private readonly Rect2[] buttons = new Rect2[4];
 
         private Vector2 padCenter;
         private float dp = 1;
@@ -66,17 +66,14 @@ namespace SakugaEngine.UI
         private void Layout()
         {
 
-            Vector2 view = GetViewportRect().Size;
-            Vector2I window = DisplayServer.WindowGetSize();
-            float unitsPerPixel = view.Y / Mathf.Max(window.Y, 1);
-            dp = DisplayServer.ScreenGetDpi() / 160f * unitsPerPixel;
+            //The same 800x360 grid the menus use: one unit of the design, so the controls are
+            //the same size on every phone and in every capture of this build.
+            dp = UiScale.Dp;
+            float offsetX = UiScale.OffsetX;
 
-            //Keep clear of notches and rounded corners
-            Rect2I safe = DisplayServer.GetDisplaySafeArea();
-            Vector2I screen = DisplayServer.ScreenGetSize();
-            float left = Mathf.Max(safe.Position.X, 0) * unitsPerPixel + Margin * dp;
-            float right = view.X - Mathf.Max(screen.X - safe.End.X, 0) * unitsPerPixel - Margin * dp;
-            float bottom = view.Y - Mathf.Max(screen.Y - safe.End.Y, 0) * unitsPerPixel - Margin * dp;
+            float left = offsetX + Margin * dp;
+            float right = offsetX + (UiScale.GridWidth - Margin) * dp;
+            float bottom = UiScale.GridHeight * dp - Margin * dp;
 
             padCenter = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
 
@@ -88,10 +85,6 @@ namespace SakugaEngine.UI
             buttons[1] = new Rect2(topLeft + new Vector2(step, 0), size, size);
             buttons[2] = new Rect2(topLeft + new Vector2(0, step), size, size);
             buttons[3] = new Rect2(topLeft + new Vector2(step, step), size, size);
-
-            float special = SpecialSize * dp;
-            Vector2 specialPosition = new Vector2(topLeft.X - Gap * dp - special, topLeft.Y + size + Gap * dp / 2 - special / 2);
-            buttons[4] = new Rect2(specialPosition, special, special);
 
             QueueRedraw();
         }
@@ -138,7 +131,7 @@ namespace SakugaEngine.UI
                 prefix = newPrefix;
             }
 
-            bool[] wanted = new bool[9];
+            bool[] wanted = new bool[Actions.Length];
             latched.CopyTo(wanted, 0);
             System.Array.Clear(latched);
             foreach (int finger in fingers.Keys) Read(finger, wanted);
@@ -156,14 +149,18 @@ namespace SakugaEngine.UI
         public override void _Draw()
         {
             Font font = ThemeDB.FallbackFont;
-            int fontSize = (int)(16 * dp);
-            Color idle = new Color(1, 1, 1, 0.22f);
-            Color active = new Color(1, 1, 1, 0.5f);
+            int fontSize = (int)(19 * dp);
+            //Dark fill reads over bright stages, bright fill when held, so the controls
+            //stay legible against both the Cairo backdrop and dark menus.
+            Color idle = new Color(0f, 0f, 0f, 0.72f);
+            Color active = new Color(1f, 1f, 1f, 0.9f);
+            Color ring = new Color(1f, 1f, 1f, 0.9f);
 
-            bool[] held = new bool[9];
+            bool[] held = new bool[Actions.Length];
             foreach (int finger in fingers.Keys) Read(finger, held);
 
             DrawCircle(padCenter, PadSize * dp / 2, idle);
+            DrawArc(padCenter, PadSize * dp / 2, 0, Mathf.Tau, 48, ring, 2 * dp);
             Vector2[] directions = { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right };
             for (int i = 0; i < directions.Length; i++)
                 DrawCircle(padCenter + directions[i] * 42 * dp, 12 * dp, held[i] ? active : idle);
@@ -172,9 +169,12 @@ namespace SakugaEngine.UI
             for (int i = 0; i < buttons.Length; i++)
             {
                 Vector2 center = buttons[i].GetCenter();
-                DrawCircle(center, buttons[i].Size.X / 2, held[FirstButton + i] ? active : idle);
+                bool down = held[FirstButton + i];
+                DrawCircle(center, buttons[i].Size.X / 2, down ? active : idle);
+                DrawArc(center, buttons[i].Size.X / 2, 0, Mathf.Tau, 32, ring, 2 * dp);
                 DrawString(font, center + new Vector2(-buttons[i].Size.X / 2, fontSize * 0.35f), Labels[i],
-                    HorizontalAlignment.Center, buttons[i].Size.X, fontSize);
+                    HorizontalAlignment.Center, buttons[i].Size.X, fontSize,
+                    down ? new Color(0f, 0f, 0f, 1f) : new Color(1f, 1f, 1f, 1f));
             }
         }
 

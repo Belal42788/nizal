@@ -14,7 +14,13 @@ namespace SakugaEngine.Utils
         {
             if (body == null) return;
 
-            Visible = GameManager.Instance != null && GameManager.Instance.ShowHitboxes;
+            //The player's toggle only counts in a mode that allows hitboxes at all, so a Versus
+            //match cannot show them whatever state the flag was left in.
+            Visible = GameManager.Instance != null
+                && GameManager.Instance.ShowHitboxes
+                && GameManager.Instance.Match != null
+                && GameManager.Instance.Match.SelectedModeSettings != null
+                && GameManager.Instance.Match.SelectedModeSettings.AllowShowHitboxes;
             GlobalPosition = GlobalFunctions.ToScaledVector3(body.FixedPosition);
             GlobalRotation = Vector3.Zero;
 
@@ -24,6 +30,7 @@ namespace SakugaEngine.Utils
 
         public void UpdateHitboxes()
         {
+            if (hitboxGraphics == null) return;
             for(int j = 0; j < hitboxGraphics.Length; j++)
             {
                 if (body.CurrentHitbox == null || body.CurrentHitbox.HitboxData == null || body.CurrentHitbox.HitboxData.Hitboxes == null || j >= body.CurrentHitbox.HitboxData.Hitboxes.Length)
@@ -75,6 +82,7 @@ namespace SakugaEngine.Utils
 
         public void UpdatePushbox()
         {
+            if (hitboxGraphics == null || hitboxGraphics.Length == 0) return;
             int collisionViewer = hitboxGraphics.Length - 1;
             hitboxGraphics[collisionViewer].Visible = body.Pushbox.Active;
             hitboxGraphics[collisionViewer].SortingOffset = 3;

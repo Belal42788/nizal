@@ -12,6 +12,10 @@ namespace SakugaEngine.UI
         public override void _Ready()
         {
             base._Ready();
+            //The main menu had no type of its own: its buttons fell back to Godot's default font
+            //at whatever size the scene happened to carry. They take the game's plate type now.
+            foreach (Node node in FindChildren("", "Button", true, false))
+                if (node is Button button) MenuSkin.PlateText(button, MenuSkin.Cream);
             firstButton.GrabFocus();
 
             AudioManager.Instance.PlayAnnouncerClip(0);

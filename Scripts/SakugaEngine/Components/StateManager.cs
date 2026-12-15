@@ -65,9 +65,21 @@ namespace SakugaEngine
             if (CurrentStateFrame >= GlobalVariables.KaraCancelWindow) _owner.CancelConditions &= ~CancelCondition.KARA_CANCEL;
         }
 
-        public FighterState GetState(int index) => _owner.Data.States[index];
+        public FighterState GetState(int index)
+        {
+            FighterState[] states = _owner?.Data?.States;
+            if (states == null || index < 0 || index >= states.Length) return null;
+            return states[index];
+        }
         public FighterState GetState(string name) => _owner.Data.States[GetStateIndex(name)];
-        public FighterState GetCurrentState() => _owner.Data.States[CurrentState];
+        public FighterState GetCurrentState()
+        {
+            //States is indexed from state ids all over the engine, and a pooled or
+            //partially loaded actor can carry a short list, so the index is checked here.
+            FighterState[] states = _owner?.Data?.States;
+            if (states == null || CurrentState < 0 || CurrentState >= states.Length) return null;
+            return states[CurrentState];
+        }
         public StateType CurrentStateType() => GetCurrentState().Type;
         public bool StateEnded() => CurrentStateFrame >= GetCurrentState().AnimationData.Duration;
         public int GetStateIndex(string name)
@@ -105,9 +117,15 @@ namespace SakugaEngine
 
         public AnimationSettings GetCurrentAnimationSettings()
         {
-            if (CurrentAnimationSettings >= 0)
-                return GetCurrentState().AnimationData.Animations[CurrentAnimationSettings];
-            else return null;
+            //A state with no animation entries is legitimate (the training dummy has
+            //none), and callers reach this before any empty check, so the index has to
+            //be validated here rather than trusting the array to be long enough.
+            if (CurrentAnimationSettings < 0) return null;
+            SakugaEngine.Resources.FighterState state = GetCurrentState();
+            if (state == null || state.AnimationData == null) return null;
+            AnimationSettings[] animations = state.AnimationData.Animations;
+            if (animations == null || CurrentAnimationSettings >= animations.Length) return null;
+            return animations[CurrentAnimationSettings];
         }
     }
 }

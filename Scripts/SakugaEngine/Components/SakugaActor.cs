@@ -263,9 +263,35 @@ namespace SakugaEngine
             StateManager.GetCurrentState().RunTransitionEvents(ref actor);
         }
 
+        static readonly System.Collections.Generic.HashSet<string> _reportedDeadRender = new System.Collections.Generic.HashSet<string>();
+        static readonly System.Collections.Generic.HashSet<string> _reportedDeadTick = new System.Collections.Generic.HashSet<string>();
+
         public override void Tick()
         {
             if (!IsActive) return;
+
+            //One guard at the entry, not per field: an actor that lost its spine would
+            //otherwise throw here every tick and abort the rest of the game loop, which
+            //is how the black screen happened. It reports once and sits the tick out.
+            //The requirement differs by kind of actor. A fighter needs its whole spine:
+            //body, state machine, stance machine and the four timers. A pooled spawnable
+            //has no stance machine and no timers by design, so it needs body and state
+            //machine only; requiring the fighter's set of it would stop every projectile
+            //ticking, which is how a missing stance machine would have hidden a dead
+            //projectile behind a null guard.
+            if (Body == null || StateManager == null)
+            {
+                if (_reportedDeadTick.Add(Name.ToString()))
+                    GD.PushWarning($"[NIZAL] {Name} cannot tick: bodyNull={Body == null} stateManagerNull={StateManager == null}");
+                return;
+            }
+            bool fighterShaped = StanceManager != null || Hitstop != null || Bounce != null || GetNodeOrNull("StanceManager") != null;
+            if (fighterShaped && (StanceManager == null || Hitstop == null || Hitstun == null || Knockback == null || Bounce == null))
+            {
+                if (_reportedDeadTick.Add(Name.ToString()))
+                    GD.PushWarning($"[NIZAL] {Name} is missing part of a fighter's spine: stanceManagerNull={StanceManager == null} timersNull={Hitstop == null || Hitstun == null || Knockback == null || Bounce == null}");
+                return;
+            }
 
             if (CurrentGrabbedNodeID >= 0)
                 ThrowEscape(GameManager.Instance.GetActor(CurrentGrabbedNodeID) as SakugaActor);
@@ -282,20 +308,78 @@ namespace SakugaEngine
             if (OnHitstop() || IsSuperFlashing()) return;
         }
 
+        static readonly System.Collections.Generic.HashSet<string> _reportedNullGraphics = new System.Collections.Generic.HashSet<string>();
+        static readonly System.Collections.Generic.HashSet<string> _reportedNullAnim = new System.Collections.Generic.HashSet<string>();
+
+        //Exported node paths on this actor can come back unresolved when the actor is
+        //built by the spawnable pool instead of being loaded straight from its scene.
+        //Resolve the declared path once the node is in the tree, before the first render.
+        public override void _Ready()
+        {
+            base._Ready();
+            if (Graphics == null || Graphics.Length == 0)
+            {
+                Node3D fallback = GetNodeOrNull<Node3D>("Graphics");
+                if (fallback != null) Graphics = new[] { fallback };
+            }
+            //Same reason: the exported node paths can come back unresolved on a
+            //pooled or scene-instantiated actor, and these four are dereferenced on
+            //every frame with no null check anywhere.
+            Animator ??= GetNodeOrNull<AnimationViewer>("Graphics/Mesh");
+            Hitstop ??= GetNodeOrNull<FrameTimer>("Parameters/Timers/Hitstop");
+            Hitstun ??= GetNodeOrNull<FrameTimer>("Parameters/Timers/Hitstun");
+            Knockback ??= GetNodeOrNull<FrameTimer>("Parameters/Timers/Knockback");
+            Bounce ??= GetNodeOrNull<FrameTimer>("Parameters/Timers/Bounce");
+        }
+
         public override void Render()
         {
-            foreach (Node3D g in Graphics)
+            //Before anything reads Body: the loop below uses Body.FixedPosition and
+            //Body.PlayerSide, so a guard placed after it protects nothing.
+            if (Body == null)
             {
-                g.Visible = IsActive;
-                g.GlobalPosition = GlobalFunctions.ToScaledVector3(Body.FixedPosition);
-                g.GlobalRotation = Vector3.Zero;
-                g.Scale = new Vector3(Body.PlayerSide, 1, 1);
+                if (_reportedDeadRender.Add(Name.ToString()))
+                    GD.PushWarning($"[NIZAL] {Name} cannot render: bodyNull=True");
+                return;
+            }
+            if (Graphics == null)
+            {
+                if (_reportedNullGraphics.Add(Name.ToString()))
+                {
+                    GD.PushWarning("[NIZAL] actor with null Graphics: " + Name + " (" + GetType().Name + ")");
+                }
+                //The node is still in the tree and would sit visible at its scene position
+                Node3D stray = GetNodeOrNull<Node3D>("Graphics");
+                if (stray != null) stray.Visible = false;
+            }
+            else
+            {
+                foreach (Node3D g in Graphics)
+                {
+                    if (g == null) continue;
+                    g.Visible = IsActive;
+                    g.GlobalPosition = GlobalFunctions.ToScaledVector3(Body.FixedPosition);
+                    g.GlobalRotation = Vector3.Zero;
+                    g.Scale = new Vector3(Body.PlayerSide, 1, 1);
+                }
             }
             if (Animator != null)
             {
+                AnimationSettings settings = StateManager != null ? StateManager.GetCurrentAnimationSettings() : null;
+                //A state with no animation entries is legitimate: the training dummy has none.
+                //Anything else reaching here as null is a broken reference and still asserts below.
+                bool stateHasNoAnimation = StateManager == null
+                    || StateManager.GetCurrentState() == null
+                    || StateManager.GetCurrentState().AnimationData == null
+                    || StateManager.GetCurrentState().AnimationData.Animations == null
+                    || StateManager.GetCurrentState().AnimationData.Animations.Length == 0;
+
                 Animator.SetDepth(LayerSorting);
-                Animator.ViewAnimations(StateManager.GetCurrentAnimationSettings(), StateManager.CurrentStateFrame);
-            }
+                if (settings != null)
+                    Animator.ViewAnimations(settings, StateManager.CurrentStateFrame);
+                else if (!stateHasNoAnimation)
+                    Animator.ViewAnimations(settings, StateManager.CurrentStateFrame);
+        }
         }
 #region Knockback physics (not sure if it's gonna stay here)
         public void PushActor(int pushDuration, int VelocityX, int VelocityY, int gravity)
@@ -367,6 +451,14 @@ namespace SakugaEngine
             var finalDamageKnockback = isGroundHit ? profile.GroundHitKnockback : profile.AirHitKnockback;
             var finalKnockbackGravity = isGroundHit ? profile.CurrentGroundKnockbackGravity : profile.CurrentAirKnockbackGravity;
             var finalHitReaction = isGroundHit ? (IsCrouchState() ? profile.CrouchHitReaction : profile.GroundHitReaction) : profile.AirHitReaction;
+
+            //Only the heavier hits move the camera: the knockback has to be big enough to read
+            if (GameManager.Instance != null && GameManager.Instance.Camera != null && !isTrade)
+            {
+                float shake = finalDamageKnockback.Length() * 0.00006f;
+                if (shake > 0.004f)
+                    GameManager.Instance.Camera.Shake(Mathf.Min(shake, 0.08f), 8);
+            }
             HitstunType = isGroundHit ? profile.GroundHitstunType : profile.AirHitstunType;
             bool canTech = StateManager != null && StateManager.CurrentStateType() == StateType.HIT_REACTION && !OnHitstun() && ValidTechState();
             
@@ -722,7 +814,7 @@ namespace SakugaEngine
                         target.Hitstop.Start(GlobalVariables.DefaultCounterHitstop);
                     }
                 }
-                //if (Brain != null && UseAI) Brain.canAdvance = true;
+                if (Brain != null && UseAI) Brain.canAdvance = true;
                 //if (target.Brain != null && target.UseAI) target.Brain.Reset();
                 
             }
@@ -844,10 +936,10 @@ namespace SakugaEngine
                     "\nSuper Armor: "+Parameters.SuperArmor.CurrentValue+
                     "\nInput Side: "+InputSide()+
                     "\nFrame Properties: "+FrameProperties+
-                    "\nHit Stop: ("+ Hitstop.IsRunning()+") "+Hitstop.TimeLeft+
-                    "\nHit Stun: ("+ Hitstun.IsRunning()+") "+Hitstun.TimeLeft+
-                    "\nMove Buffer: ("+ StanceManager.MoveBuffer.IsRunning()+") "+StanceManager.MoveBuffer.TimeLeft+
-                    "\nBounce: ("+Bounce.TimeLeft+", X:"+BounceXIntensity+", Y:"+BounceYIntensity+")"+
+                    "\nHit Stop: "+(Hitstop == null ? "missing" : "("+Hitstop.IsRunning()+") "+Hitstop.TimeLeft)+
+                    "\nHit Stun: "+(Hitstun == null ? "missing" : "("+Hitstun.IsRunning()+") "+Hitstun.TimeLeft)+
+                    "\nMove Buffer: "+(StanceManager.MoveBuffer == null ? "missing" : "("+StanceManager.MoveBuffer.IsRunning()+") "+StanceManager.MoveBuffer.TimeLeft)+
+                    "\nBounce: "+(Bounce == null ? "missing" : "("+Bounce.TimeLeft+", X:"+BounceXIntensity+", Y:"+BounceYIntensity+")")+
                     "\nCharge Buffers: "+Inputs.hCharge+" | "+Inputs.vCharge+
                     "\nHit Confirmed: "+(Body != null && Body.HitBodies.Count > 0)+
                     "\nCurrently Grab Actor: "+CurrentGrabbedNodeID;

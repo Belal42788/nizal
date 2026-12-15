@@ -41,6 +41,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -7)
 cull_mask = 1048557
 fov = 27.0
 script = ExtResource("2_dh05b")
+nearOffset = Vector3(2.7, 1.38, 6.5)
+farOffset = Vector3(7.25, 3.35, 16)
 
 [node name="BGM" type="AudioStreamPlayer" parent="." unique_id=1790037158]
 volume_db = -7.5

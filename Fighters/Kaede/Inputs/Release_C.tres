@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MotionInputs" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputSequence.cs" id="1_seq"]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/InputOption.cs" id="2_opt"]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/MotionInputs.cs" id="3_mot"]
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("1_seq")
+Buttons = 4
+ButtonMode = 2
+
+[sub_resource type="Resource" id="option"]
+script = ExtResource("2_opt")
+Inputs = Array[Object]([SubResource("step")])
+
+[resource]
+
+script = ExtResource("3_mot")
+ValidInputs = Array[Object]([SubResource("option")])
+InputBuffer = 2

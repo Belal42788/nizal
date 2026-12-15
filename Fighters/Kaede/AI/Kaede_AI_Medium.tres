@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="AIBehavior" format=3 uid="uid://ctkuakk7dip6y"]
 
 [ext_resource type="Script" uid="uid://c6pe4r5xpq803" path="res://Scripts/SakugaEngine/Resources/AI/AIActionPack.cs" id="1_gk3oj"]
+
 [ext_resource type="Script" uid="uid://bogcblgipf4f7" path="res://Scripts/SakugaEngine/Resources/AI/AICondition.cs" id="4_03ch4"]
+
 [ext_resource type="Script" uid="uid://bdbcupbr6mour" path="res://Scripts/SakugaEngine/Resources/AI/AIBehavior.cs" id="5_isow5"]
 
 [sub_resource type="Resource" id="Resource_t1rw4"]
@@ -211,10 +213,26 @@ ActionMode = 1
 ActionsList = PackedInt32Array(3)
 metadata/_custom_type_script = "uid://bogcblgipf4f7"
 
+[sub_resource type="Resource" id="Resource_chgn"]
+script = ExtResource("4_03ch4")
+Distance = Vector2i(15000, 0)
+UseOnGround = true
+Probability = 3
+ActionsList = PackedInt32Array(20)
+metadata/_custom_type_script = "uid://bogcblgipf4f7"
+
+[sub_resource type="Resource" id="Resource_divn"]
+script = ExtResource("4_03ch4")
+Distance = Vector2i(20000, 0)
+UseOnAir = true
+Probability = 6
+ActionsList = PackedInt32Array(18)
+metadata/_custom_type_script = "uid://bogcblgipf4f7"
+
 [sub_resource type="Resource" id="Resource_4w0ro"]
 script = ExtResource("1_gk3oj")
 HorizontalDistance = 20000
-Conditions = Array[Object]([SubResource("Resource_ft1py"), SubResource("Resource_isow5"), SubResource("Resource_3tjkd"), SubResource("Resource_03ch4"), SubResource("Resource_r8ub0"), SubResource("Resource_x0i8h"), SubResource("Resource_x8uhh"), SubResource("Resource_jb20a"), SubResource("Resource_k7vgb"), SubResource("Resource_at24f"), SubResource("Resource_8nqj8")])
+Conditions = Array[Object]([SubResource("Resource_ft1py"), SubResource("Resource_isow5"), SubResource("Resource_3tjkd"), SubResource("Resource_03ch4"), SubResource("Resource_r8ub0"), SubResource("Resource_x0i8h"), SubResource("Resource_x8uhh"), SubResource("Resource_jb20a"), SubResource("Resource_k7vgb"), SubResource("Resource_at24f"), SubResource("Resource_8nqj8"), SubResource("Resource_chgn"), SubResource("Resource_divn")])
 metadata/_custom_type_script = "uid://c6pe4r5xpq803"
 
 [resource]

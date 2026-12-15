@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" uid="uid://76j3dxo635sm" path="res://Stages/Sakuga Default/Sakuga_Default_Thumbnail.png" id="2_ufopn"]
 [ext_resource type="Script" uid="uid://c2hiysdgxfpw6" path="res://Scripts/SakugaEngine/Resources/StageList.cs" id="4_ufopn"]
 [ext_resource type="Texture2D" uid="uid://bvyhebpl464x2" path="res://Stages/AFF_Legacy/Textures/AFF_Legacy_Thumbnail.png" id="5_i140w"]
+[ext_resource type="PackedScene" path="res://Stages/Cairo Street/cairo_street.tscn" id="6_cairo"]
+[ext_resource type="Texture2D" path="res://Stages/Cairo Street/Textures/Cairo_Street_Thumbnail.png" id="7_cairo"]
 
 [sub_resource type="Resource" id="Resource_i140w"]
 script = ExtResource("2_o2vfw")
@@ -21,6 +23,13 @@ Name = "AFF Legacy Stage"
 Thumbnail = ExtResource("5_i140w")
 metadata/_custom_type_script = "uid://dw7uv2j4bk58i"
 
+[sub_resource type="Resource" id="Resource_cairo"]
+script = ExtResource("2_o2vfw")
+Instance = ExtResource("6_cairo")
+Name = "Cairo Street"
+Thumbnail = ExtResource("7_cairo")
+metadata/_custom_type_script = "uid://dw7uv2j4bk58i"
+
 [resource]
 script = ExtResource("4_ufopn")
-elements = Array[Object]([SubResource("Resource_i140w"), SubResource("Resource_07y5t")])
+elements = Array[Object]([SubResource("Resource_i140w"), SubResource("Resource_07y5t"), SubResource("Resource_cairo")])

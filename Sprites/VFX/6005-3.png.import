@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhnmdeyaebhy7"
 path.s3tc="res://.godot/imported/6005-3.png-ef99a39a24f82d4e68f2f0c3d5e24ce0.s3tc.ctex"
+path.etc2="res://.godot/imported/6005-3.png-ef99a39a24f82d4e68f2f0c3d5e24ce0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://Sprites/VFX/6005-3.png"
-dest_files=["res://.godot/imported/6005-3.png-ef99a39a24f82d4e68f2f0c3d5e24ce0.s3tc.ctex"]
+dest_files=["res://.godot/imported/6005-3.png-ef99a39a24f82d4e68f2f0c3d5e24ce0.s3tc.ctex", "res://.godot/imported/6005-3.png-ef99a39a24f82d4e68f2f0c3d5e24ce0.etc2.ctex"]
 
 [params]
 

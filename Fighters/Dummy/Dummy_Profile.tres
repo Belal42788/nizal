@@ -12,3 +12,4 @@ Render = ExtResource("2_m2l3l")
 Portrait = ExtResource("1_o44jh")
 VictoryRender = ExtResource("2_m2l3l")
 OnlineIcon = ExtResource("1_o44jh")
+PlaceholderArt = true

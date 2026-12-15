@@ -57,6 +57,10 @@ namespace SakugaEngine.Game
             Instance = this;
             healthHUD = (HealthHUD)FighterUI.GetNode("GameHUD_Background");
             metersHUD = (MetersHUD)FighterUI.GetNode("GameHUD_Foreground");
+            //There is no super move in this game, so the super gauge never comes on screen.
+            metersHUD.GetNode<Control>("Meters").Visible = false;
+            //A fresh match never starts with the debug hitbox view on.
+            ShowHitboxes = false;
             SeedViewer = (Label)FighterUI.GetNode("Seed");
             Control OnlinePlayersInfo = (Control)healthHUD.GetNode("OnlineInfo");
             Control TrainingInfo = (Control)metersHUD.GetNode("TrainingInfo");
@@ -79,10 +83,12 @@ namespace SakugaEngine.Game
             NetcodeHUD.Visible = Match.SelectedModeSettings.UseLAN;
             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
 
-            if (DisplayServer.IsTouchscreenAvailable())
+            if (true)
             {
-                FighterUI.AddChild(new TouchControls(Match));
+                touchControls = new TouchControls(Match);
+                FighterUI.AddChild(touchControls);
                 FighterUI.AddChild(new TouchButtons(PauseButtons));
+                FighterUI.AddChild(new TouchButtons(ResultButtons));
             }
 
             if (Match.SelectedModeSettings.ShowOnlineInfo && OnlinePlayersInfo != null)
@@ -98,6 +104,7 @@ namespace SakugaEngine.Game
             if (Monitor == null) return;
 
             if (SeedViewer.Visible) SeedViewer.Text = finalSeed.ToString();
+            UpdateResultsView();
             if (Input.IsActionJustPressed("pause") && Match.SelectedModeSettings.PauseMode != PauseMode.LOCK && Monitor.MatchState == MatchState.ROUND_RUNNING)
             {
                 CallDeferred("PauseControl", !paused);
@@ -106,6 +113,113 @@ namespace SakugaEngine.Game
             if (Monitor.MatchState == MatchState.RESULTS && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("ui_cancel")))
             {
                 CallDeferred("ReturnToMenu");
+            }
+        }
+
+        //The results screen used to be fixed pixel offsets drawn over a live match, which is why
+        //the winner appeared three times and the banner sat on the name bars. The match is hidden
+        //while it is up, and the overlay is laid out on the same 800x360 grid as the menus.
+        private bool resultsUp;
+
+        private void UpdateResultsView()
+        {
+            bool up = Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible;
+            if (up == resultsUp) return;
+            resultsUp = up;
+
+            if (healthHUD != null) healthHUD.Visible = !up;
+            if (metersHUD != null) metersHUD.Visible = !up;
+            if (Fighters != null)
+            {
+                foreach (SakugaActor fighter in Fighters)
+                {
+                    Node3D graphics = fighter != null ? fighter.GetNodeOrNull<Node3D>("Graphics") : null;
+                    if (graphics != null) graphics.Visible = !up;
+                }
+            }
+            if (up) LayoutResults();
+        }
+
+        private void LayoutResults()
+        {
+            Control screen = Monitor.ResultsScreen;
+            if (screen == null) return;
+
+            float scale = UiScale.Dp;
+            float offsetX = UiScale.OffsetX;
+
+            Rect2 Grid(float x, float y, float w, float h) =>
+                new Rect2(offsetX + x * scale, y * scale, w * scale, h * scale);
+
+            //Near-opaque, so the stage behind reads as a backdrop and not as a second scene.
+            ColorRect scrim = screen.GetNodeOrNull<ColorRect>("ColorRect");
+            if (scrim != null) scrim.Color = new Color(0.02f, 0.015f, 0.01f, 0.94f);
+
+            Label title = screen.GetNodeOrNull<Label>("Title");
+            if (title != null)
+            {
+                Rect2 r = Grid(0, 16, 800, 44);
+                title.Position = r.Position;
+                title.Size = r.Size;
+                title.HorizontalAlignment = HorizontalAlignment.Center;
+                title.VerticalAlignment = VerticalAlignment.Center;
+                MenuSkin.TitleText(title, MenuSkin.Cream);
+            }
+
+            LayoutResultBanner(screen.GetNodeOrNull<Control>("WinBannerP1"), "NamePlayer1", scale);
+            LayoutResultBanner(screen.GetNodeOrNull<Control>("WinBannerP2"), "NamePlayer2", scale);
+
+            //The winner's own render, once, fitted inside its box and centred.
+            TextureRect render = screen.GetNodeOrNull<TextureRect>("Character");
+            if (render != null)
+            {
+                Rect2 r = Grid(230, 182, 340, 116);
+                render.Position = r.Position;
+                render.Size = r.Size;
+                render.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+                render.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            }
+
+            Label message = screen.GetNodeOrNull<Label>("VictoryMessage");
+            if (message != null)
+            {
+                Rect2 r = Grid(0, 300, 800, 22);
+                message.Position = r.Position;
+                message.Size = r.Size;
+                message.HorizontalAlignment = HorizontalAlignment.Center;
+                message.VerticalAlignment = VerticalAlignment.Center;
+                MenuSkin.LabelText(message, MenuSkin.Cream);
+            }
+        }
+
+        private static void LayoutResultBanner(Control banner, string nameNode, float scale)
+        {
+            if (banner == null) return;
+
+            Rect2 area = new Rect2(0, 0, 800 * scale, 108 * scale);
+            banner.Position = new Vector2((UiScale.View.X - area.Size.X) * 0.5f, 66 * scale);
+            banner.Size = area.Size;
+
+            Label winner = banner.GetNodeOrNull<Label>("Winner");
+            if (winner != null)
+            {
+                //The most important line on the screen, so it takes the title role in a box sized
+                //for a whole name and centred on the 800-unit grid.
+                winner.Position = new Vector2(200 * scale, 0);
+                winner.Size = new Vector2(400 * scale, 62 * scale);
+                winner.HorizontalAlignment = HorizontalAlignment.Center;
+                winner.VerticalAlignment = VerticalAlignment.Center;
+                MenuSkin.TitleText(winner, MenuSkin.Cream);
+            }
+
+            Label name = banner.GetNodeOrNull<Label>(nameNode);
+            if (name != null)
+            {
+                name.Position = new Vector2(0, 60 * scale);
+                name.Size = new Vector2(800 * scale, 34 * scale);
+                name.HorizontalAlignment = HorizontalAlignment.Center;
+                name.VerticalAlignment = VerticalAlignment.Center;
+                MenuSkin.LabelText(name, MenuSkin.Cream);
             }
         }
 
@@ -201,7 +315,8 @@ namespace SakugaEngine.Game
             healthHUD.Setup(Fighters);
             metersHUD.Setup(Fighters);
             
-            AudioManager.Instance.PlayBGM(Match.SelectedBGM);
+            //Silent until a track is registered and selected; the wiring stays so one plays then.
+            if (Match.SelectedBGM != null) AudioManager.Instance.PlayBGM(Match.SelectedBGM);
         }
 
         public void CreateFighter(int playerIndex)

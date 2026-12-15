@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Sakuga Engine"
+config/name="Nizal"
 config/tags=PackedStringArray("game", "high_priority", "library")
 run/main_scene="uid://dn8hnj6b1vxko"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
@@ -26,6 +26,7 @@ config/icon="res://Sprites/Icons/Icon_Fighter.png"
 buses/default_bus_layout="uid://dub6t5kit651x"
 
 [autoload]
+
 
 LoadingScreenManager="*uid://da7nwu5by5b62"
 AudioManager="*uid://bckwjkc5ciw5y"
@@ -41,6 +42,10 @@ window/vsync/vsync_mode=0
 [dotnet]
 
 project/assembly_name="Sakuga Engine"
+
+[gui]
+
+theme/custom="res://assets/ui/menu/nizal_type.tres"
 
 [input]
 
@@ -580,3 +585,7 @@ j2_extra2={
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+
+[internationalization]
+
+rendering/root_node_layout_direction=1

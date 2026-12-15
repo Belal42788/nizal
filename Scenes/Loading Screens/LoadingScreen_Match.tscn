@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b1pcm06y24etn"]
 
-[ext_resource type="Texture2D" uid="uid://ckornbcskvw5n" path="res://Fighters/Kaede/Sprites/Kaede_Render.png" id="2_snl5s"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/Bilal_Render.png" id="2_snl5s"]
 
 [node name="LoadingScreenMatch" type="Control" unique_id=481125358]
 z_index = 100

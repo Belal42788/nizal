@@ -22,6 +22,7 @@ namespace SakugaEngine
         {
             if (!GlobalFunctions.Assert(anim != null, "AnimationViewer: Null/Invalid AnimationData detected!")) return;
             if (!GlobalFunctions.Assert(anim.SourceAnimation != null && anim.SourceAnimation.Trim() != "", "AnimationViewer: AnimationData does not contain a valid animation string!")) return;
+            if (players == null || players.Length == 0) return;
             
             int modTarget = (Frame - anim.AtFrame) % anim.FrameStepping;
 

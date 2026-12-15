@@ -5,6 +5,9 @@
 [ext_resource type="Resource" uid="uid://c320twmibeytx" path="res://MatchSettings.tres" id="2_853f1"]
 [ext_resource type="Script" uid="uid://mxcelgrlkj2f" path="res://Scripts/SakugaEngine/UI/InputSelectMenu.cs" id="3_8saeu"]
 [ext_resource type="Script" uid="uid://by5fmdkhxe7ar" path="res://Scripts/SakugaEngine/UI/MatchSettingsMenu.cs" id="3_ghw46"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu/bg_1600x720.png" id="4_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu/wordmark_2x.png" id="5_wordmark"]
+[ext_resource type="Theme" path="res://assets/ui/menu/nizal_menu_theme.tres" id="6_menu_theme"]
 
 [node name="Control" type="Control" unique_id=626625648 node_paths=PackedStringArray("mainMenu", "inputMenu", "matchMenu")]
 layout_mode = 3
@@ -27,72 +30,93 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+texture_filter = 1
 script = ExtResource("1_tt5f1")
 Manager = NodePath("..")
-firstButton = NodePath("VBoxContainer/Button_Online")
+firstButton = NodePath("VBoxContainer/Button_Versus")
 
-[node name="Label" type="Label" parent="MainMenu" unique_id=1213252608]
+[node name="Background" type="TextureRect" parent="MainMenu"]
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -418.5
-offset_top = 76.0
-offset_right = 418.5
-offset_bottom = 241.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
-theme_override_font_sizes/font_size = 60
-text = "Sakuga Engine"
-horizontal_alignment = 1
-vertical_alignment = 1
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Wordmark" type="TextureRect" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 128.0
+offset_top = 92.0
+offset_right = 380.0
+offset_bottom = 126.0
+mouse_filter = 2
+texture = ExtResource("5_wordmark")
+expand_mode = 1
+
+[node name="Rule" type="ColorRect" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 128.0
+offset_top = 168.0
+offset_right = 516.0
+offset_bottom = 170.0
+mouse_filter = 2
+color = Color(0.290196, 0.227451, 0.133333, 1)
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MainMenu" unique_id=688292068]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -174.0
-offset_top = -14.0
-offset_right = 174.0
-offset_bottom = 330.0
-grow_horizontal = 2
-grow_vertical = 2
-alignment = 1
+anchors_preset = 0
+offset_left = 128.0
+offset_top = 200.0
+offset_right = 628.0
+offset_bottom = 620.0
+theme = ExtResource("6_menu_theme")
+theme_override_constants/separation = 12
+alignment = 0
 
 [node name="Button_Online" type="Button" parent="MainMenu/VBoxContainer" unique_id=1631382224]
 layout_mode = 2
 size_flags_vertical = 11
 disabled = true
-text = " Online mode"
+text = "Online mode"
+alignment = 0
 
 [node name="Button_Arcade" type="Button" parent="MainMenu/VBoxContainer" unique_id=1313525303]
 layout_mode = 2
 size_flags_vertical = 11
 disabled = true
 text = "Arcade mode"
+alignment = 0
 
 [node name="Button_Versus" type="Button" parent="MainMenu/VBoxContainer" unique_id=1092754504]
 layout_mode = 2
 size_flags_vertical = 11
 text = "Versus mode"
+alignment = 0
 
 [node name="Button_Training" type="Button" parent="MainMenu/VBoxContainer" unique_id=1210790888]
 layout_mode = 2
 size_flags_vertical = 11
 text = "Training mode"
+alignment = 0
 
 [node name="Button_Replay" type="Button" parent="MainMenu/VBoxContainer" unique_id=1424355848]
 layout_mode = 2
 size_flags_vertical = 11
 disabled = true
 text = "Replay mode"
+alignment = 0
 
 [node name="Button_Quit" type="Button" parent="MainMenu/VBoxContainer" unique_id=1270923890]
 layout_mode = 2
 size_flags_vertical = 11
 text = "Quit Game"
+alignment = 0
 
 [node name="MatchSettings" type="Control" parent="." unique_id=362901632 node_paths=PackedStringArray("Manager", "firstButton", "TimeLimitOp", "RoundsOp", "BotDiffOp", "PauseModeOp")]
 visible = false
@@ -153,7 +177,7 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -174.0
+offset_left = -340.0
 offset_top = -90.0
 offset_right = -23.0
 offset_bottom = -59.0
@@ -169,7 +193,7 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -174.0
+offset_left = -340.0
 offset_top = -38.0
 offset_right = -23.0
 offset_bottom = -7.0
@@ -185,7 +209,7 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -174.0
+offset_left = -340.0
 offset_top = 14.0
 offset_right = -23.0
 offset_bottom = 45.0
@@ -201,7 +225,7 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -174.0
+offset_left = -340.0
 offset_top = 63.0
 offset_right = -23.0
 offset_bottom = 94.0
@@ -221,7 +245,7 @@ offset_left = 50.0
 offset_top = -90.0
 offset_right = 188.0
 offset_bottom = -59.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 2
 selected = 0
 item_count = 7
@@ -251,7 +275,7 @@ offset_left = 49.0
 offset_top = -38.0
 offset_right = 187.0
 offset_bottom = -7.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 2
 selected = 1
 item_count = 5
@@ -277,22 +301,16 @@ offset_left = 50.0
 offset_top = 14.0
 offset_right = 188.0
 offset_bottom = 45.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 2
-selected = 2
-item_count = 6
-popup/item_0/text = "Beginner"
-popup/item_0/id = 0
-popup/item_1/text = "Easy"
-popup/item_1/id = 1
-popup/item_2/text = "Medium"
-popup/item_2/id = 2
-popup/item_3/text = "Hard"
-popup/item_3/id = 3
-popup/item_4/text = "Very Hard"
-popup/item_4/id = 4
-popup/item_5/text = "Pro"
-popup/item_5/id = 5
+selected = 1
+item_count = 3
+popup/item_0/text = "Easy"
+popup/item_0/id = 1
+popup/item_1/text = "Medium"
+popup/item_1/id = 2
+popup/item_2/text = "Hard"
+popup/item_2/id = 3
 
 [node name="Button_PauseMode" type="OptionButton" parent="MatchSettings/Control" unique_id=368850183]
 layout_mode = 1
@@ -305,7 +323,7 @@ offset_left = 50.0
 offset_top = 63.0
 offset_right = 188.0
 offset_bottom = 94.0
-grow_horizontal = 2
+grow_horizontal = 0
 grow_vertical = 2
 focus_neighbor_bottom = NodePath("../Button_Go")
 selected = 1
@@ -401,8 +419,10 @@ color = Color(0, 0, 0, 1)
 
 [node name="P1Selecting" type="Control" parent="InputSelect" unique_id=1710169629]
 anchors_preset = 0
-offset_right = 194.0
-offset_bottom = 75.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 166.0
+offset_bottom = 50.0
 
 [node name="ColorRect" type="ColorRect" parent="InputSelect/P1Selecting" unique_id=1258181165]
 layout_mode = 1
@@ -411,24 +431,30 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.265614, 0.478296, 1, 1)
+color = Color(0.478431, 0.341176, 0.094118, 1)
 
 [node name="Label" type="Label" parent="InputSelect/P1Selecting" unique_id=1128765027]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 12.0
-offset_right = 143.0
-offset_bottom = 61.0
-theme_override_font_sizes/font_size = 35
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.101961, 0.070588, 0.031373, 1)
+theme_override_font_sizes/font_size = 16
 text = "Player 1"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="P2Selecting" type="Control" parent="InputSelect" unique_id=929640676]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -194.0
-offset_bottom = 75.0
+offset_left = -166.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 50.0
 grow_horizontal = 0
 
 [node name="ColorRect" type="ColorRect" parent="InputSelect/P2Selecting" unique_id=748581925]
@@ -438,20 +464,20 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.806418, 0.171456, 0.231435, 1)
+color = Color(0.11, 0.09, 0.063, 1)
 
 [node name="Label" type="Label" parent="InputSelect/P2Selecting" unique_id=109599536]
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
+anchors_preset = 15
 anchor_right = 1.0
-offset_left = -149.0
-offset_top = 12.0
-offset_right = -14.0
-offset_bottom = 62.0
-grow_horizontal = 0
-theme_override_font_sizes/font_size = 35
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.658824, 0.560784, 0.372549, 1)
+theme_override_font_sizes/font_size = 16
 text = "Player 2"
+horizontal_alignment = 1
+vertical_alignment = 1
 horizontal_alignment = 2
 
 [node name="Label" type="Label" parent="InputSelect" unique_id=2031921082]

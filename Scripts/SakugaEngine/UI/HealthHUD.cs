@@ -35,6 +35,13 @@ namespace SakugaEngine.UI
 
         public void Setup(SakugaActor[] fighters)
         {
+            //The HUD text is part of the interface, so it takes the game's type set like every
+            //other screen: the names by role, the timer in the same face at its display size.
+            if (P1Name != null) MenuSkin.LabelText(P1Name, MenuSkin.Cream);
+            if (P2Name != null) MenuSkin.LabelText(P2Name, MenuSkin.Cream);
+            if (Timer != null) MenuSkin.PlateText(Timer, MenuSkin.Cream);
+            if (P1Debug != null) MenuSkin.LabelText(P1Debug, MenuSkin.Muted);
+            if (P2Debug != null) MenuSkin.LabelText(P2Debug, MenuSkin.Muted);
             P1Health.MaxValue = fighters[0].Data.MaxHealth;
             P2Health.MaxValue = fighters[1].Data.MaxHealth;
             P1LostHealth.MaxValue = fighters[0].Data.MaxHealth;

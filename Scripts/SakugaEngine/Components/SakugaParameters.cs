@@ -121,12 +121,17 @@ namespace SakugaEngine
             Health.SetRecoveryHealth(healthDamage);
         }
 
-        public FrameTimer GetTimer(int index) => Timers[index];
+        public FrameTimer GetTimer(int index)
+        {
+            if (Timers == null || index < 0 || index >= Timers.Length) return null;
+            return Timers[index];
+        }
         public FrameTimer GetTimer(string name)
         {
+            if (Timers == null) return null;
             for (int i = 0; i < Timers.Length; i++)
             {
-                if (Timers[i].Name == name)
+                if (Timers[i] != null && Timers[i].Name == name)
                     return Timers[i];
             }
 

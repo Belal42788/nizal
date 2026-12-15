@@ -126,6 +126,8 @@ namespace SakugaEngine
             foreach (MoveCancelSettings cancel in currentMove.CanCancelTo)
             {
                 if (!CheckCancelConditions(cancel)) continue;
+                //A cancel must not replace a higher priority move that is already buffered (super over projectile)
+                if (BufferedMove >= 0 && GetBufferedMove().Priority > GetMove(cancel.MoveIndex).Priority) continue;
                 if (!CheckMoveConditions(cancel.MoveIndex)) continue;
                 if (_owner.Inputs.CheckMotionInputs(GetMove(cancel.MoveIndex).Inputs, _owner.InputSide(GetMove(cancel.MoveIndex).SideCheck)))
                 {

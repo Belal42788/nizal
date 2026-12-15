@@ -27,7 +27,74 @@ namespace SakugaEngine.UI
             Manager.matchSettings.P1SelectedDevice = -1;
             Manager.matchSettings.P2SelectedDevice = -1;
 
+            Skin();
+            LayoutCards();
+
             SetupTouch();
+		}
+
+		//One 2x2 grid sized from the real viewport, so the cards stop floating in the middle
+		//of dead space at phone widths.
+		private void LayoutCards()
+		{
+			float scale = UiScale.Dp;
+			float offsetX = UiScale.OffsetX;
+			float cardW = 200f * scale;
+			float cardH = 96f * scale;
+			float gap = 16f * scale;
+			float startX = offsetX + 400f * scale - cardW - gap * 0.5f;
+			float startY = 132f * scale;
+
+			Control[] cards = { DeviceWidgetKeyboard1, DeviceWidgetKeyboard2, DeviceWidgetController1, DeviceWidgetController2 };
+			for (int i = 0; i < cards.Length; i++)
+			{
+				Control card = cards[i];
+				if (card == null) continue;
+				Vector2 at = new Vector2(startX + (i % 2) * (cardW + gap), startY + (i / 2) * (cardH + gap));
+				card.Position = at;
+				card.Size = new Vector2(cardW, cardH);
+
+				Control rect = card.GetNodeOrNull<Control>("ColorRect");
+				if (rect != null) { rect.Position = Vector2.Zero; rect.Size = card.Size; }
+				Control plate = card.GetNodeOrNull<Control>("ColorRectPlate");
+				if (plate != null) { plate.Position = Vector2.Zero; plate.Size = card.Size; }
+				Label label = card.GetNodeOrNull<Label>("Label");
+				if (label != null)
+				{
+					label.Position = Vector2.Zero;
+					label.Size = card.Size;
+					label.HorizontalAlignment = HorizontalAlignment.Center;
+					label.VerticalAlignment = VerticalAlignment.Center;
+					label.AddThemeFontSizeOverride("font_size", MenuSkin.Px(MenuSkin.LabelUnits));
+				}
+			}
+
+			k1Pos = cards[0].Position;
+			k2Pos = cards[1].Position;
+			j1Pos = cards[2].Position;
+			j2Pos = cards[3].Position;
+		}
+
+		private void Skin()
+		{
+			MenuSkin.Backdrop(this);
+			//The stock grey wedge behind the cards is replaced by the ink art.
+			foreach (string name in new[] { "Background", "P1Back", "P2Back" })
+			{
+				Control old = GetNodeOrNull<Control>(name);
+				if (old != null) old.Visible = false;
+			}
+			Control title = GetNodeOrNull<Control>("Label");
+			if (title is Label heading) MenuSkin.TitleText(heading, MenuSkin.Cream);
+
+			foreach (Control widget in new Control[] { DeviceWidgetKeyboard1, DeviceWidgetKeyboard2, DeviceWidgetController1, DeviceWidgetController2 })
+			{
+				if (widget == null) continue;
+				Control rect = widget.GetNodeOrNull<Control>("ColorRect");
+				if (rect != null) MenuSkin.PlateBehind(widget, rect, MenuSkin.Ink, MenuSkin.Gold);
+				Label label = widget.GetNodeOrNull<Label>("Label");
+				if (label != null) MenuSkin.LabelText(label, MenuSkin.Cream);
+			}
 		}
 
 		public override void _Process(double delta)
