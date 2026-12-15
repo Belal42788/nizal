@@ -29,6 +29,52 @@ func find_named(root: Node, nm: String) -> Node:
 			return n
 	return null
 
+func rect_hash(r: Node) -> int:
+	var parts := []
+	for n in r.find_children("*", "Control", true, false):
+		parts.append("%s|%.1f,%.1f|%.1f,%.1f" % [str(n.get_path()), n.position.x, n.position.y, n.size.x, n.size.y])
+	parts.sort()
+	return str(parts).hash()
+
+func layout_runs(r: Node) -> int:
+	for n in r.find_children("*", "", true, false):
+		if n.get("LayoutRuns") != null: return int(n.get("LayoutRuns"))
+	return -1
+
+func sel_tick() -> void:
+	var r = get_tree().current_scene
+	if r == null: return
+	var t := tops(r)
+	if f == 70:
+		print("SEL tops at 70: ", t)
+	if "MainMenu" in t and not has_meta("versus"):
+		set_meta("versus", true)
+		find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+	elif "MatchSettings" in t and not has_meta("go"):
+		set_meta("go", true)
+		find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+	elif t.any(func(x): return "InputSelect" in x):
+		var ism = find_named(r, "InputSelect")
+		if once("p1dev") and ism: ism.call("_onButton_P1_Pressed")
+		elif once("p2dev") and ism: ism.call("_onButton_P2_Pressed")
+		else: tap("k1_accept"); tap("k2_accept")
+	elif t.any(func(x): return "CharacterSelect" in x):
+		if not has_meta("char_at"): set_meta("char_at", f)
+		var c := int(get_meta("char_at"))
+		if f == c + 40 or f == c + 160:
+			print("SEL char f=", f, " runs=", layout_runs(r), " hash=", rect_hash(r))
+			shot("/tmp/sel_char_%d.png" % (f - c))
+		if f == c + 170:
+			tap("k1_accept"); tap("k2_accept")
+	elif t.any(func(x): return "StageSelect" in x):
+		if not has_meta("stage_at"): set_meta("stage_at", f)
+		var g := int(get_meta("stage_at"))
+		if f == g + 40 or f == g + 160:
+			print("SEL stage f=", f, " runs=", layout_runs(r), " hash=", rect_hash(r))
+			shot("/tmp/sel_stage_%d.png" % (f - g))
+		if f == g + 200:
+			get_tree().quit()
+
 var insel_back_at := -1
 func insel_tick() -> void:
 	var r = get_tree().current_scene
@@ -72,6 +118,9 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	f += 1
+	if OS.get_environment("SEL") != "":
+		sel_tick()
+		return
 	if OS.get_environment("INSEL") != "":
 		insel_tick()
 		return

@@ -154,6 +154,41 @@ namespace SakugaEngine.UI
             SetupTouch();
         }
 
+        //The layout below used to run on every physics tick: five passes that
+        //place panels, refit art and push a theme font size into every label.
+        //It only has to run when something it depends on changes, so the tick
+        //compares a cheap key and skips the work when nothing did. The viewport
+        //size is in the key, so a rotation or a window resize still relayouts.
+        private long layoutKey = long.MinValue;
+        public int LayoutRuns;
+
+        private long ComputeLayoutKey()
+        {
+            Vector2 win = GetViewport() != null ? GetViewport().GetVisibleRect().Size : Vector2.Zero;
+            unchecked
+            {
+                long k = 17;
+                k = k * 31 + (long)SelectionMode;
+                k = k * 31 + P1Selected;
+                k = k * 31 + P2Selected;
+                k = k * 31 + (long)P1State;
+                k = k * 31 + (long)P2State;
+                k = k * 31 + StageSelected;
+                k = k * 31 + (long)P1ColorSelected;
+                k = k * 31 + (long)P2ColorSelected;
+                k = k * 31 + (P1Finished ? 1 : 0);
+                k = k * 31 + (P2Finished ? 1 : 0);
+                k = k * 31 + (Visible ? 1 : 0);
+                k = k * 31 + (CharSelectMode != null && CharSelectMode.Visible ? 1 : 0);
+                k = k * 31 + (StageSelectMode != null && StageSelectMode.Visible ? 1 : 0);
+                k = k * 31 + (long)System.Math.Round(UiScale.Dp * 1000.0);
+                k = k * 31 + (long)System.Math.Round(UiScale.OffsetX * 1000.0);
+                k = k * 31 + (long)System.Math.Round(win.X);
+                k = k * 31 + (long)System.Math.Round(win.Y);
+                return k;
+            }
+        }
+
         public override void _PhysicsProcess(double delta)
         {
             if (!Visible) return;
@@ -226,6 +261,15 @@ namespace SakugaEngine.UI
                     SelectStage();
                     break;
             }
+
+            long key = ComputeLayoutKey();
+            if (key == layoutKey)
+            {
+                fightPressed = false;
+                return;
+            }
+            layoutKey = key;
+            LayoutRuns++;
 
             SelectionMode = P1Finished && P2Finished ? CharacterSelectMode.STAGE_SELECT : CharacterSelectMode.CHARACTER_SELECT;
             CharSelectMode.Visible = !AllowSelectStage || SelectionMode == CharacterSelectMode.CHARACTER_SELECT;
