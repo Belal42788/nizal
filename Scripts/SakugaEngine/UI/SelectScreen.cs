@@ -340,11 +340,8 @@ namespace SakugaEngine.UI
                 PlaceControl(P2SelectedName, logical, 536, 276, 224, 20, MenuSkin.LabelUnits);
                 P2SelectedName.ClipText = true;
                 P2SelectedName.HorizontalAlignment = HorizontalAlignment.Center;
-                if (cardLabels != null && P2Selected >= 0 && P2Selected < cardLabels.Length && cardLabels[P2Selected] != null)
-                {
-                    P2SelectedName.Text = cardLabels[P2Selected].Text;
-                    P2SelectedName.Visible = true;
-                }
+                P2SelectedName.Text = FullNameFor(P2Selected);
+                P2SelectedName.Visible = true;
             }
         }
 
@@ -377,13 +374,8 @@ namespace SakugaEngine.UI
 
             //The name bars belong to the portraits, so on this screen they carry the two
             //fighters that were already picked instead of sitting empty.
-            if (cardLabels != null)
-            {
-                if (P1SelectedName != null && P1Selected >= 0 && P1Selected < cardLabels.Length && cardLabels[P1Selected] != null)
-                    P1SelectedName.Text = cardLabels[P1Selected].Text;
-                if (P2SelectedName != null && P2Selected >= 0 && P2Selected < cardLabels.Length && cardLabels[P2Selected] != null)
-                    P2SelectedName.Text = cardLabels[P2Selected].Text;
-            }
+            if (P1SelectedName != null) P1SelectedName.Text = FullNameFor(P1Selected);
+            if (P2SelectedName != null) P2SelectedName.Text = FullNameFor(P2Selected);
 
             //The strip is one row of equal cells inside the bottom margin, lifted clear of the
             //control band underneath it so BACK, OK and the song keys never sit on a stage cell.
@@ -1078,6 +1070,17 @@ namespace SakugaEngine.UI
             mark.GetNode<ColorRect>("Left").Size = new Vector2(t, Mathf.Max(0, size.Y - t * 2));
             mark.GetNode<ColorRect>("Right").Position = new Vector2(size.X - t, t);
             mark.GetNode<ColorRect>("Right").Size = new Vector2(t, Mathf.Max(0, size.Y - t * 2));
+        }
+
+        //Both name bars carry the fighter's full name on every screen; the card caption keeps the
+        //short name. The P2 bar used to be overwritten with the card caption, so the two sides
+        //disagreed on the same screen.
+        private string FullNameFor(int index)
+        {
+            if (fightersList == null || fightersList.elements == null || index < 0 || index >= fightersList.elements.Length) return "Random";
+            FighterProfile profile = fightersList.elements[index].Profile;
+            if (profile == null) return "Random";
+            return string.IsNullOrEmpty(profile.FighterName) ? profile.ShortName : profile.FighterName;
         }
 
         private void UpdateMenuVisuals()

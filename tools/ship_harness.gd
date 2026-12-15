@@ -65,6 +65,8 @@ func _process(_d: float) -> void:
 	if in_select and not got_select and f > 60:
 		got_select = true
 		shot("/tmp/ship_select.png")
+	if in_select and f in [82, 90, 98, 106, 114]:
+		shot("/tmp/ship_select_%d.png" % f)
 	if in_stage and not got_stage:
 		got_stage = true; stage_at = f
 	if in_stage and f == stage_at + 10:
@@ -72,9 +74,34 @@ func _process(_d: float) -> void:
 	if in_match and match_at < 0:
 		match_at = f
 		print("SHH match started at f=", match_at)
+	if match_at > 0 and OS.get_environment("RESULT") != "" and not has_meta("killed") and f == match_at + 60:
+		set_meta("killed", true)
+		var target := int(OS.get_environment("KILL"))
+		#The default mode clamps a fighter back to 1 HP, so a forced KO needs CanKO on for this run only.
+		#Use the live Match resource the running match reads, not a fresh load of the .tres.
+		for n in r.find_children("*", "", true, false):
+			var gsc = n.get_script()
+			if gsc == null or not ("GameManager" in str(gsc.get_global_name())): continue
+			var live = n.get("Match")
+			if live == null: continue
+			live.set("TimeLimit", 6)
+			var gms = live.get("SelectedModeSettings")
+			if gms != null:
+				gms.set("CanKO", true)
+				print("SHH live match CanKO=", gms.get("CanKO"), " timelimit=", live.get("TimeLimit"))
+		var hs := []
+		for n in r.find_children("*", "", true, false):
+			var sc = n.get_script()
+			if sc != null and "SakugaHealth" in str(sc.get_global_name()):
+				hs.append(n)
+		print("SHH health nodes: ", hs.size(), " target ", target)
+		if hs.size() > target:
+			print("SHH health before ", hs[target].get("CurrentValue"))
+			hs[target].set("CurrentValue", 0)
+			hs[target].set("LostValue", hs[target].get("MaxValue"))
 	if match_at > 0 and f == match_at + 50:
 		shot("/tmp/ship_match.png")
-	if match_at > 0 and paused_at < 0 and f == match_at + 80:
+	if match_at > 0 and OS.get_environment("RESULT") == "" and paused_at < 0 and f == match_at + 80:
 		paused_at = f
 		tap("pause")
 	if paused_at > 0 and f == paused_at + 10:
@@ -84,13 +111,20 @@ func _process(_d: float) -> void:
 	if paused_at > 0 and not unpaused and f == paused_at + 16:
 		unpaused = true
 		tap("pause")
-	if match_at > 0 and not got_win:
-		for nm in ["P1Win","P2Win","Draw"]:
-			var nd = find_named(r, nm)
-			if nd != null and nd.visible:
-				got_win = true
-				print("SHH results node visible: ", nm, " at f=", f)
-				shot("/tmp/ship_win.png")
+	if match_at > 0 and not has_meta("win_at"):
+		for n in r.find_children("*", "", true, false):
+			var sc = n.get_script()
+			if sc == null or not ("MatchCardsController" in str(sc.get_global_name())): continue
+			var anim := int(n.get("CurrentAnimation"))
+			if anim == 4 or anim == 5:
+				set_meta("win_at", f)
+				set_meta("win_name", "P1WinCard" if anim == 4 else "P2WinCard")
+				print("SHH win card animation ", anim, " started at f=", f)
+	if has_meta("win_at") and f == int(get_meta("win_at")) + 45:
+		got_win = true
+		shot("/tmp/ship_win.png")
+	if got_win and f > int(get_meta("win_at")) + 60:
+		get_tree().quit()
 	if f % 8 == 0:
 		if f > 40 and "MainMenu" in t and once("versus"):
 			find_named(r, "MainMenu").call("_OnVersusButtonPressed")
@@ -105,8 +139,6 @@ func _process(_d: float) -> void:
 			tap("k1_accept"); tap("k2_accept")
 		elif in_stage and f >= stage_at + 20 and f % 16 == 0:
 			tap("k1_accept"); tap("k2_accept")
-	if got_win and f > match_at + 140:
-		get_tree().quit()
 	if f > 900:
 		print("SHH timed out at f=", f)
 		get_tree().quit()
