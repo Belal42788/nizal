@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://by5fmdkhxe7ar" path="res://Scripts/SakugaEngine/UI/MatchSettingsMenu.cs" id="3_ghw46"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu/bg_1600x720.png" id="4_bg"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu/wordmark_2x.png" id="5_wordmark"]
+[ext_resource type="Texture2D" path="res://assets/ui/branding/nizal_logo.png" id="7_logo"]
 [ext_resource type="Theme" path="res://assets/ui/menu/nizal_menu_theme.tres" id="6_menu_theme"]
 
 [node name="Control" type="Control" unique_id=626625648 node_paths=PackedStringArray("mainMenu", "inputMenu", "matchMenu")]
@@ -49,14 +50,18 @@ stretch_mode = 6
 
 [node name="Wordmark" type="TextureRect" parent="MainMenu"]
 layout_mode = 1
-anchors_preset = 0
-offset_left = 128.0
-offset_top = 92.0
-offset_right = 380.0
-offset_bottom = 126.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -130.0
+offset_top = 20.0
+offset_right = 130.0
+offset_bottom = 280.0
+grow_horizontal = 2
 mouse_filter = 2
-texture = ExtResource("5_wordmark")
+texture = ExtResource("7_logo")
 expand_mode = 1
+stretch_mode = 5
 
 [node name="Rule" type="ColorRect" parent="MainMenu"]
 layout_mode = 1

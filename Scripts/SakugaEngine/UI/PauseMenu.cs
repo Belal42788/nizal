@@ -9,15 +9,109 @@ namespace SakugaEngine.UI
 		public void CallPauseMenu(bool paused)
         {
 			Visible = paused;
-			if (paused && true)
-			{
-				//Taps already reach these buttons; they only need to be tall enough
-				float height = 48 * UiScale.Dp;
-				foreach (Node node in GetNode("HBoxContainer").GetChildren())
-					if (node is Button button) button.CustomMinimumSize = new Vector2(150, height);
-			}
 			if (paused)
-            	firstButton.GrabFocus();
+			{
+				LayoutButtons();
+				firstButton.GrabFocus();
+				return;
+			}
+
+			//The button column and the title sit on the screen root, not inside this menu, so they
+			//have to be hidden explicitly when the menu closes.
+			VBoxContainer column = GetNodeOrNull<VBoxContainer>("ButtonColumn");
+			if (column != null) column.Visible = false;
+			Label title = GetNodeOrNull<Label>("Label");
+			if (title != null) title.Visible = false;
+		}
+
+		//Four buttons, four plates, one column, sized from the screen rather than from this small
+		//menu box. They used to sit in a row of 150-unit cells, so the longer labels ran into each
+		//other and only the focused one was drawn as a plate.
+		private void LayoutButtons()
+		{
+			Vector2 vp = GetViewportRect().Size;
+			VBoxContainer column = GetNodeOrNull<VBoxContainer>("ButtonColumn");
+			if (column == null)
+			{
+				HBoxContainer row = GetNodeOrNull<HBoxContainer>("HBoxContainer");
+				column = new VBoxContainer { Name = "ButtonColumn" };
+				AddChild(column);
+				if (row != null)
+				{
+					foreach (Node node in row.GetChildren())
+					{
+						row.RemoveChild(node);
+						column.AddChild(node);
+					}
+					row.QueueFree();
+				}
+			}
+
+			//The column is centred on the screen, so it lives next to this menu rather than inside
+			//its narrow box, and it is shown and hidden with the menu.
+			Node screen = GetParent();
+			if (screen != null && column.GetParent() != screen) column.Reparent(screen, false);
+			column.Visible = true;
+
+			float pw = Mathf.Round(vp.X * 0.24f);
+			float ph = Mathf.Round(vp.Y * 0.058f);
+			float gap = Mathf.Round(vp.Y * 0.014f);
+			int count = Mathf.Max(1, column.GetChildCount());
+			float total = count * ph + (count - 1) * gap;
+			float centreY = vp.Y * 0.5f + vp.Y * 0.03f;
+
+			column.AddThemeConstantOverride("separation", Mathf.RoundToInt(gap));
+			column.AnchorLeft = 0.5f;
+			column.AnchorRight = 0.5f;
+			column.AnchorTop = 0f;
+			column.AnchorBottom = 0f;
+			column.OffsetLeft = -pw / 2f;
+			column.OffsetRight = pw / 2f;
+			column.OffsetTop = centreY - total / 2f;
+			column.OffsetBottom = centreY + total / 2f;
+
+			Label title = GetNodeOrNull<Label>("Label");
+			if (title != null)
+			{
+				if (screen != null && title.GetParent() != screen) title.Reparent(screen, false);
+				title.Visible = true;
+				title.AnchorLeft = 0.5f;
+				title.AnchorRight = 0.5f;
+				title.AnchorTop = 0f;
+				title.AnchorBottom = 0f;
+				title.OffsetLeft = -vp.X * 0.2f;
+				title.OffsetRight = vp.X * 0.2f;
+				title.OffsetTop = column.OffsetTop - vp.Y * 0.075f;
+				title.OffsetBottom = column.OffsetTop - vp.Y * 0.005f;
+				title.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(vp.Y * 0.045f));
+			}
+
+			foreach (Node node in column.GetChildren())
+			{
+				if (node is not Button button) continue;
+				button.CustomMinimumSize = new Vector2(pw, ph);
+				MenuSkin.LabelText(button, MenuSkin.Cream);
+				button.AddThemeStyleboxOverride("normal", PlateStyle(false));
+				button.AddThemeStyleboxOverride("hover", PlateStyle(true));
+				button.AddThemeStyleboxOverride("pressed", PlateStyle(true));
+				button.AddThemeStyleboxOverride("focus", PlateStyle(true));
+				button.AddThemeColorOverride("font_color", MenuSkin.Cream);
+				button.AddThemeColorOverride("font_hover_color", new Color(0.10f, 0.07f, 0.03f));
+				button.AddThemeColorOverride("font_pressed_color", new Color(0.10f, 0.07f, 0.03f));
+				button.AddThemeColorOverride("font_focus_color", new Color(0.10f, 0.07f, 0.03f));
+			}
+		}
+
+		private static StyleBoxFlat PlateStyle(bool lit)
+		{
+			StyleBoxFlat plate = new StyleBoxFlat();
+			plate.BgColor = lit ? new Color(0.878f, 0.678f, 0.274f) : new Color(0.129f, 0.11f, 0.078f);
+			plate.BorderColor = lit ? new Color(0.98f, 0.878f, 0.596f) : new Color(0.478f, 0.341f, 0.094f);
+			plate.SetBorderWidthAll(1);
+			plate.SetCornerRadiusAll(6);
+			plate.ContentMarginLeft = 16;
+			plate.ContentMarginRight = 16;
+			return plate;
 		}
 		private void _on_button_resume_pressed()
 		{

@@ -57,6 +57,8 @@ func _process(_d: float) -> void:
 	var in_stage : bool = t.any(func(x): return "StageSelect" in x)
 	var in_select : bool = t.any(func(x): return "CharacterSelect" in x)
 	var in_match : bool = t.size() == 0
+	if f == 15:
+		shot("/tmp/ship_menu.png")
 	if "MatchSettings" in t and not got_settings and f > 20:
 		got_settings = true
 		shot("/tmp/ship_settings.png")
@@ -90,9 +92,9 @@ func _process(_d: float) -> void:
 				print("SHH results node visible: ", nm, " at f=", f)
 				shot("/tmp/ship_win.png")
 	if f % 8 == 0:
-		if "MainMenu" in t and once("versus"):
+		if f > 40 and "MainMenu" in t and once("versus"):
 			find_named(r, "MainMenu").call("_OnVersusButtonPressed")
-		elif "MatchSettings" in t and once("go") and f > 40:
+		elif f > 40 and "MatchSettings" in t and once("go"):
 			find_named(r, "MatchSettings").call("_OnGoButtonPressed")
 		elif t.any(func(x): return "InputSelect" in x):
 			var ism = find_named(r, "InputSelect")
