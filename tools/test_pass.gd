@@ -74,6 +74,13 @@ func cardanim(r) -> int:
 	var c = m.get("Cards")
 	return int(c.get("CurrentAnimation")) if c != null else -99
 
+func fx(fi) -> float:
+	if fi == null: return 0.0
+	var p = fi.get("position")
+	if p == null: p = fi.get("global_position")
+	if p == null: return 0.0
+	return float(p.x)
+
 func in_match(r) -> bool:
 	var g = gm(r)
 	if g == null: return false
@@ -123,6 +130,7 @@ func _process(_d: float) -> void:
 	elif mode == "stagesongs": mode_stagesongs(r, t)
 	elif mode == "combat": mode_combat(r, t)
 	elif mode == "restart": mode_restart(r, t)
+	elif mode == "super": mode_super(r, t)
 	if f > 1400:
 		print("T|END|INFO|timeout at frame ", f)
 		get_tree().quit()
@@ -209,6 +217,50 @@ func mode_round(r: Node, t: Array) -> void:
 		var t2 := tops(r)
 		say("back.results", visible_has(t2, "MainMenu"), "scene " + str(r.name) + " visible 180 frames after back on results: " + str(t2))
 		print("T|END|INFO|round done")
+		get_tree().quit()
+
+func mode_super(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	var fs := fighters(r)
+	if fs.size() < 2: return
+	if state(r) != 3: return
+	var par = fs[0].get("Parameters")
+	var g = par.get("SuperGauge")
+	if not marks.has("filled"):
+		marks["filled"] = true
+		var mx := int(g.get("MaxValue"))
+		g.set("CurrentValue", mx)
+		marks["gmax"] = mx
+		marks["g0"] = int(g.get("CurrentValue"))
+		note("super.max_gauge", str(mx))
+		print("SUPER seq begins at frame ", f)
+		return
+	# quarter circle forward + each attack button, then half circle back, then dragon punch motion
+	var seq := ["right","down","right","face_a", "right","down","right","face_b"]
+	var i := int(marks.get("si", 0))
+	if not marks.has("sf"):
+		marks["sf"] = f
+		return
+	var el := f - int(marks["sf"])
+	if i < seq.size() and el % 4 == 0:
+		var step: String = seq[i]
+		if step.begins_with("face_"): tap("k1_" + step)
+		else:
+			hold("k1_" + step, true)
+			marks["held"] = step
+		marks["si"] = i + 1
+		return
+	if marks.has("held") and el % 4 == 2:
+		hold("k1_" + str(marks["held"]), false)
+		marks.erase("held")
+		return
+	if i >= seq.size() and not marks.has("done") and el > seq.size() * 4 + 20:
+		marks["done"] = true
+		var now := int(g.get("CurrentValue"))
+		say("super.spendable", now < int(marks["g0"]), "gauge " + str(marks["g0"]) + " -> " + str(now) + " of max " + str(marks["gmax"]) + " after every special input on the stick and all four buttons")
+		print("T|END|INFO|super done")
 		get_tree().quit()
 
 func mode_restart(r: Node, t: Array) -> void:
@@ -313,13 +365,13 @@ func mode_combat(r: Node, t: Array) -> void:
 	if state(r) != 3: return
 	if not marks.has("walk"):
 		marks["walk"] = true
-		marks["x0"] = fs[0].get("Position").x if fs[0].get("Position") != null else 0
+		marks["x0"] = fx(fs[0])
 		hold("k1_right", true)
 		marks["walkf"] = f
 		return
 	if marks.has("walk") and not marks.has("walk_done") and f == int(marks["walkf"]) + 25:
 		hold("k1_right", false)
-		var x1 = fs[0].get("Position").x
+		var x1 = fx(fs[0])
 		say("combat.stick_right", float(x1) > float(marks["x0"]), "x " + str(marks["x0"]) + " -> " + str(x1))
 		marks["walk_done"] = true
 		marks["btn"] = 0
