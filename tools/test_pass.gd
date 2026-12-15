@@ -250,7 +250,8 @@ func mode_keyboard(r: Node, t: Array) -> void:
 		var mm = gmm.get("Match")
 		note("keyboard.device_before", str(mm.get("P1SelectedDevice")))
 		mm.set("P1SelectedDevice", 0)
-		note("keyboard.device_after", str(mm.get("P1SelectedDevice")))
+		fs[0].set("UseAI", false)
+		note("keyboard.device_after", str(mm.get("P1SelectedDevice")) + " p1 UseAI " + str(fs[0].get("UseAI")))
 		g.set("CurrentValue", int(g.get("MaxValue")))
 		note("keyboard.gauge", str(g.get("CurrentValue")))
 		return
