@@ -91,6 +91,10 @@ namespace SakugaEngine
                 RoundWinner = -1; // Double K.O.
                 GD.Print("Double K.O....");
             }
+            else if (_fighters[0].IsKO())
+                RoundWinner = 1; // Player 2 wins: player 1 is out on their feet
+            else if (_fighters[1].IsKO())
+                RoundWinner = 0; // Player 1 wins: player 2 is out on their feet
             else if (p2HealthPercentage == p1HealthPercentage)
             {
                 RoundWinner = _fighters.Length; // Draw
@@ -131,11 +135,18 @@ namespace SakugaEngine
                         Cards.PlayKnockoutAnimation(0, 0);
                 else if (RoundWinner == -1)
                     Cards.PlayKnockoutAnimation(-1, 2);
+                //A draw on health used to fall through every branch, leaving no card at all
+                //and handing the delay timer a missing animation. It gets the draw card.
+                else Cards.PlayKnockoutAnimation(-1, 2);
             }
 
             DelayTimer.Start(Cards.GetStateDelay());
+            roundEndWait = 0;
             MatchState = MatchState.ROUND_END;
         }
+
+        private const int RoundEndMaxWait = 600;
+        private int roundEndWait;
 
         public void Tick()
         {
@@ -182,7 +193,10 @@ namespace SakugaEngine
                     MatchLoop();
                     break;
                 case MatchState.ROUND_END:
-                    if (!DelayTimer.IsRunning() && MatchEndCondition())
+                    roundEndWait++;
+                    //A fighter that never returns to idle used to hold the round here forever.
+                    //The wait is bounded now, so the round always moves on.
+                    if (!DelayTimer.IsRunning() && (MatchEndCondition() || roundEndWait > RoundEndMaxWait))
                     {
                         DelayTimer.Start(100);
 

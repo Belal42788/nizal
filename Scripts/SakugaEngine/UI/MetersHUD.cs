@@ -22,11 +22,12 @@ namespace SakugaEngine.UI
 
         public void UpdateMeters(SakugaActor[] fighters)
         {
+            //A fighter without a super gauge used to throw here every tick.
             var P1SuperComp = fighters[0].Parameters.SuperGauge;
             var P2SuperComp = fighters[1].Parameters.SuperGauge;
 
-            P1Meter.Value = P1SuperComp.CurrentValue;
-            P2Meter.Value = P2SuperComp.CurrentValue;
+            if (P1SuperComp != null) P1Meter.Value = P1SuperComp.CurrentValue;
+            if (P2SuperComp != null) P2Meter.Value = P2SuperComp.CurrentValue;
 
             GetFrameAdvantage(fighters);
 

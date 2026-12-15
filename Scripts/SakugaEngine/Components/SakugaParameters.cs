@@ -207,7 +207,7 @@ namespace SakugaEngine
                 CustomVariable variable = null;
                 if (condition.ByIndex >= 0)
                     variable = GetVariable(condition.ByIndex);
-                else if (condition.ByName == "")
+                else if (condition.ByName != "")
                     variable = GetVariable(condition.ByName);
 
                 if (variable == null) return;
@@ -224,7 +224,7 @@ namespace SakugaEngine
                 CustomVariable variable = null;
                 if (condition.ByIndex >= 0)
                     variable = GetVariable(condition.ByIndex);
-                else if (condition.ByName == "")
+                else if (condition.ByName != "")
                     variable = GetVariable(condition.ByName);
                 
                 if (!variable.CompareVariable(condition)) return false;

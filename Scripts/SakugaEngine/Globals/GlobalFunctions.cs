@@ -51,7 +51,7 @@ namespace SakugaEngine.Global
             int dy = b.Y - a.Y;
 
             if (b.X < a.X) dx = a.X - b.X;
-            if (b.Y < a.Y) dx = a.Y - b.Y;
+            if (b.Y < a.Y) dy = a.Y - b.Y;
 
             return new Vector2I(dx, dy);
         }

@@ -380,7 +380,16 @@ namespace SakugaEngine.Game
 
             int center = (Fighters[0].Body.FixedPosition.X + Fighters[1].Body.FixedPosition.X) / 2;
 
-            if (IsSuperFlashing) superFlashTimer--;
+            if (IsSuperFlashing)
+            {
+                superFlashTimer--;
+                //The immunity is only supposed to last as long as the flash. A super that gets
+                //interrupted never reaches its StopSuperFlash action, so the bit used to survive
+                //until the next round reset. Clearing it here closes that hole for everyone.
+                if (superFlashTimer <= 0 && Fighters != null)
+                    foreach (SakugaActor fighter in Fighters)
+                        if (fighter != null) fighter.StopSuperFlash();
+            }
 
             foreach (var notif in Notifs)
             {

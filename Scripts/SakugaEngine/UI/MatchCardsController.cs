@@ -178,6 +178,14 @@ namespace SakugaEngine.UI
 
         public MatchAnimation GetCurrentAnimation() => Animations[CurrentAnimation];
         public bool AnimationEnded() => Frame >= GetCurrentAnimation().Duration;
-        public uint GetStateDelay() => (uint)(GetCurrentAnimation().Duration - GetCurrentAnimation().DelaySubtract);
+        //A round that ends with no card queued used to throw here on every tick, because
+        //CurrentAnimation is -1 and GetCurrentAnimation() returns null. A missing card now
+        //means no extra delay instead of an exception in the round-end loop.
+        public uint GetStateDelay()
+        {
+            MatchAnimation current = GetCurrentAnimation();
+            if (current == null) return 0;
+            return (uint)(current.Duration - current.DelaySubtract);
+        }
     }
 }
