@@ -131,6 +131,7 @@ func _process(_d: float) -> void:
 	elif mode == "combat": mode_combat(r, t)
 	elif mode == "restart": mode_restart(r, t)
 	elif mode == "super": mode_super(r, t)
+	elif mode == "damage": mode_damage(r, t)
 	if f > 1400:
 		print("T|END|INFO|timeout at frame ", f)
 		get_tree().quit()
@@ -218,6 +219,49 @@ func mode_round(r: Node, t: Array) -> void:
 		say("back.results", visible_has(t2, "MainMenu"), "scene " + str(r.name) + " visible 180 frames after back on results: " + str(t2))
 		print("T|END|INFO|round done")
 		get_tree().quit()
+
+func mode_damage(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	var fs := fighters(r)
+	if fs.size() < 2: return
+	if state(r) != 3: return
+	var i := int(marks.get("di", 0))
+	if i >= 4:
+		if not marks.has("done"):
+			marks["done"] = true
+			print("T|END|INFO|damage done")
+			get_tree().quit()
+		return
+	if not marks.has("press"):
+		marks["press"] = true
+		fs[1].get("Parameters").get("Health").set("CurrentValue", 10000)
+		marks["last"] = 10000
+		marks["drops"] = []
+		marks["pf"] = f
+		tap("k1_face_" + ["a","b","c","d"][i])
+		var sm = fs[0].get("StateManager")
+		var idx = sm.get("CurrentStateIndex") if sm != null else null
+		var pr = fs[0].get("Parameters").get("Prorations")
+		note("damage.setup_" + ["a","b","c","d"][i], "state " + str(idx) + " attack " + str(pr.get("CurrentAttack") if pr != null else "?") + " defense " + str(pr.get("CurrentDefense") if pr != null else "?"))
+		return
+	var el := f - int(marks["pf"])
+	var cur := hp(fs[1])
+	var last := int(marks["last"])
+	if cur != last:
+		var drops: Array = marks["drops"]
+		drops.append(last - cur)
+		marks["drops"] = drops
+		marks["last"] = cur
+	if el >= 42:
+		var drops2: Array = marks["drops"]
+		var total := 0
+		for d in drops2: total += int(d)
+		note("damage.button_" + ["a","b","c","d"][i], "hits " + str(drops2.size()) + " drops " + str(drops2) + " total " + str(total))
+		marks.erase("press")
+		marks["di"] = i + 1
+		return
 
 func mode_super(r: Node, t: Array) -> void:
 	if not in_match(r):
