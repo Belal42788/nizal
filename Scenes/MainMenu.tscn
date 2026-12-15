@@ -203,7 +203,7 @@ offset_right = -23.0
 offset_bottom = -7.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "Rounds To win"
+text = "Rounds To Win"
 vertical_alignment = 1
 
 [node name="Label_BotDiff" type="Label" parent="MatchSettings/Control" unique_id=432423480]
