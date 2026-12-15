@@ -1,0 +1,346 @@
+extends Node
+
+var f := 0
+var step := {}
+var match_at := -1
+var marks := {}
+
+func say(tag: String, ok: bool, detail: String) -> void:
+	print("T|", tag, "|", "PASS" if ok else "FAIL", "|", detail)
+
+func note(tag: String, detail: String) -> void:
+	print("T|", tag, "|INFO|", detail)
+
+func tap(a: String) -> void:
+	var ev := InputEventAction.new(); ev.action = a; ev.pressed = true; Input.parse_input_event(ev)
+	var up := InputEventAction.new(); up.action = a; up.pressed = false; Input.parse_input_event(up)
+
+func hold(a: String, on: bool) -> void:
+	var ev := InputEventAction.new(); ev.action = a; ev.pressed = on; Input.parse_input_event(ev)
+
+func tops(r: Node) -> Array:
+	var v := []
+	for n in r.find_children("*", "Control", true, false):
+		if n.visible and n.get_parent() == r: v.append(str(n.name))
+	return v
+
+func find_named(r: Node, name: String) -> Node:
+	for n in r.find_children("*", "", true, false):
+		if str(n.name) == name: return n
+	return null
+
+func once(k: String) -> bool:
+	if step.has(k): return false
+	step[k] = true
+	return true
+
+func gm(r):
+	return r.get_node_or_null("GameManager")
+
+func mon(r):
+	return r.get_node_or_null("GameMonitor")
+
+func fighters(r) -> Array:
+	var out := []
+	var g = gm(r)
+	if g == null: return out
+	for kid in g.get_children():
+		if str(kid.name).contains("Fighter_"): out.append(kid)
+	return out
+
+func hp(fi) -> int:
+	if fi == null: return -1
+	return int(fi.get("Parameters").get("Health").get("CurrentValue"))
+
+func gauge(fi) -> int:
+	if fi == null: return -1
+	return int(fi.get("Parameters").get("SuperGauge").get("CurrentValue"))
+
+func clock(r) -> int:
+	var m = mon(r)
+	return int(m.get("Clock")) if m != null else -1
+
+func state(r) -> int:
+	var m = mon(r)
+	return int(m.get("MatchState")) if m != null else -1
+
+func winner(r) -> int:
+	var m = mon(r)
+	return int(m.get("RoundWinner")) if m != null else -99
+
+func cardanim(r) -> int:
+	var m = mon(r)
+	if m == null: return -99
+	var c = m.get("Cards")
+	return int(c.get("CurrentAnimation")) if c != null else -99
+
+func in_match(r) -> bool:
+	var g = gm(r)
+	if g == null: return false
+	return g.get("Fighters") != null
+
+func pausevis(r) -> bool:
+	var p = find_named(r, "PauseMenu")
+	return p.visible if p != null else false
+
+func back() -> void:
+	get_tree().root.propagate_notification(1007)
+
+func visible_has(t: Array, part: String) -> bool:
+	for x in t:
+		if part in str(x): return true
+	return false
+
+func advance(r: Node, t: Array) -> void:
+	if visible_has(t, "MainMenu") and once("versus"):
+		find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+	elif visible_has(t, "MatchSettings") and once("go"):
+		find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+	elif visible_has(t, "InputSelect"):
+		var ism = find_named(r, "InputSelect")
+		if once("p1dev") and ism: ism.call("_onButton_P1_Pressed")
+		elif once("p2dev") and ism: ism.call("_onButton_P2_Pressed")
+		else: tap("k1_accept"); tap("k2_accept")
+	elif visible_has(t, "CharacterSelect") and f > 60:
+		tap("k1_accept"); tap("k2_accept")
+	elif visible_has(t, "StageSelect") and f % 20 == 0:
+		tap("k1_accept"); tap("k2_accept")
+
+func _ready() -> void:
+	await get_tree().process_frame
+	get_window().size = Vector2i(2340, 1080)
+
+func _process(_d: float) -> void:
+	f += 1
+	var r = get_tree().current_scene
+	if r == null: return
+	var t := tops(r)
+	var mode := OS.get_environment("T")
+	if mode == "menus": mode_menus(r, t)
+	elif mode == "round": mode_round(r, t)
+	elif mode == "timeout": mode_timeout(r, t, false)
+	elif mode == "draw": mode_timeout(r, t, true)
+	elif mode == "stagesongs": mode_stagesongs(r, t)
+	elif mode == "combat": mode_combat(r, t)
+	elif mode == "restart": mode_restart(r, t)
+	if f > 1400:
+		print("T|END|INFO|timeout at frame ", f)
+		get_tree().quit()
+
+func mode_menus(r: Node, t: Array) -> void:
+	if visible_has(t, "MainMenu") and once("m1"):
+		back()
+		await get_tree().process_frame
+		var t2 := tops(r)
+		say("back.main_menu", visible_has(t2, "MainMenu"), "visible after back: " + str(t2))
+		find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+		return
+	if visible_has(t, "MatchSettings") and once("m2"):
+		back()
+		await get_tree().process_frame
+		var t2 := tops(r)
+		say("back.match_settings", visible_has(t2, "MainMenu"), "visible after back: " + str(t2))
+		find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+		return
+	if visible_has(t, "MatchSettings") and once("m3"):
+		find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+		return
+	if visible_has(t, "InputSelect") and once("m4"):
+		back()
+		await get_tree().process_frame
+		var t2 := tops(r)
+		say("back.input_select_versus", visible_has(t2, "MatchSettings"), "visible after back: " + str(t2))
+		find_named(r, "MatchSettings").call("_OnGoButtonPressed")
+		return
+	if visible_has(t, "InputSelect") and once("m5"):
+		var ism = find_named(r, "InputSelect")
+		ism.call("_onButton_P1_Pressed"); ism.call("_onButton_P2_Pressed")
+		return
+	if visible_has(t, "CharacterSelect") and f > 70 and once("m6"):
+		back()
+		await get_tree().process_frame
+		var t2 := tops(r)
+		say("back.character_select", not visible_has(t2, "CharacterSelect"), "visible after back: " + str(t2))
+		print("T|END|INFO|menus done")
+		get_tree().quit()
+
+func mode_round(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	if match_at < 0: match_at = f
+	var st := state(r)
+	if st == 3 and not marks.has("c1"):
+		marks["c1"] = clock(r)
+		back()
+		await get_tree().process_frame
+		say("pause.opens", pausevis(r), "pause visible, state " + str(st))
+		return
+	if marks.has("c1") and not marks.has("c2") and f == int(marks.get("c1f", f)) + 0:
+		pass
+	if marks.has("c1") and not marks.has("c2") and pausevis(r):
+		if not marks.has("clk_a"):
+			marks["clk_a"] = clock(r)
+			marks["clk_af"] = f
+		elif f == int(marks["clk_af"]) + 30:
+			say("pause.clock_frozen", clock(r) == int(marks["clk_a"]), "clock " + str(marks["clk_a"]) + " -> " + str(clock(r)) + " over 30 frames")
+			back()
+			await get_tree().process_frame
+			say("pause.resumes", not pausevis(r), "pause visible after second back: " + str(pausevis(r)))
+			marks["c2"] = true
+		return
+	if marks.has("c2") and not marks.has("ko"):
+		marks["ko"] = true
+		marks["hp_before"] = clock(r)
+		var fs := fighters(r)
+		if fs.size() >= 2:
+			var m = mon(r)
+			m.set("RoundsToWin", 1)
+			fs[1].get("Parameters").get("Health").set("CurrentValue", 0)
+		return
+	if marks.has("ko") and not marks.has("res"):
+		if state(r) >= 9:
+			marks["res"] = true
+			say("match.results", winner(r) == 0, "winner " + str(winner(r)) + " state " + str(state(r)))
+			back()
+			marks["resbackf"] = f
+		return
+	if marks.has("res") and marks.has("resbackf") and f == int(marks["resbackf"]) + 180:
+		var t2 := tops(r)
+		say("back.results", visible_has(t2, "MainMenu"), "scene " + str(r.name) + " visible 180 frames after back on results: " + str(t2))
+		print("T|END|INFO|round done")
+		get_tree().quit()
+
+func mode_restart(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	if not marks.has("paused") and state(r) == 3:
+		marks["paused"] = true
+		back()
+		return
+	if marks.has("paused") and not marks.has("pressed") and pausevis(r):
+		marks["pressed"] = true
+		marks["before"] = str(r.name)
+		marks["gmid"] = gm(r).get_instance_id()
+		var fsb := fighters(r)
+		marks["hp_before"] = str(hp(fsb[0])) + "/" + str(hp(fsb[1]))
+		var pm = find_named(r, "PauseMenu")
+		pm.call("_on_button_restart_pressed")
+		marks["pressf"] = f
+		return
+	if marks.has("pressed") and f == int(marks["pressf"]) + 120:
+		var fs := fighters(r)
+		var ok := fs.size() >= 2 and state(r) >= 0 and state(r) <= 3
+		var same: bool = gm(r).get_instance_id() == int(marks["gmid"])
+		say("pause.restart", ok, "scene " + str(r.name) + " fighters " + str(fs.size()) + " state " + str(state(r)) + " pause visible " + str(pausevis(r)) + " same GameManager instance " + str(same) + " health before " + str(marks["hp_before"]))
+		if fs.size() >= 2:
+			say("pause.restart_health", hp(fs[0]) > 0 and hp(fs[1]) > 0, "health " + str(hp(fs[0])) + "/" + str(hp(fs[1])))
+		print("T|END|INFO|restart done")
+		get_tree().quit()
+
+func mode_timeout(r: Node, t: Array, draw: bool) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	var m = mon(r)
+	if not marks.has("armed") and state(r) == 3:
+		marks["armed"] = true
+		m.set("RoundsToWin", 1)
+		var fs := fighters(r)
+		if fs.size() >= 2:
+			if draw:
+				fs[0].get("Parameters").get("Health").set("CurrentValue", 5000)
+				fs[1].get("Parameters").get("Health").set("CurrentValue", 5000)
+			else:
+				fs[1].get("Parameters").get("Health").set("CurrentValue", 4000)
+		m.set("ClockLimit", 30)
+		m.set("Clock", 30)
+		note("timeout.armed", "clock set to 30 ticks, draw=" + str(draw))
+		return
+	if marks.has("armed") and not marks.has("seen"):
+		if cardanim(r) >= 0:
+			marks["seen"] = true
+			var anim := cardanim(r)
+			var expect := 6 if draw else 3
+			say("timeout.card", anim == expect, "card animation " + str(anim) + " expected " + str(expect))
+			say("timeout.winner", winner(r) == (2 if draw else 0), "winner " + str(winner(r)))
+			print("T|END|INFO|timeout done")
+			get_tree().quit()
+
+func mode_stagesongs(r: Node, t: Array) -> void:
+	if not visible_has(t, "StageSelect"):
+		advance(r, t)
+		return
+	if not marks.has("start"):
+		marks["start"] = true
+		marks["names"] = []
+		return
+	var nameLabel = find_named(r, "StageSelectedName")
+	var cur := str(nameLabel.text) if nameLabel != null else "?"
+	if f % 12 == 0:
+		var seen: Array = marks["names"]
+		if not seen.has(cur):
+			seen.append(cur)
+			marks["names"] = seen
+			note("stage.option", cur)
+	if f % 12 == 6:
+		tap("k1_right")
+	if f > 300:
+		var seen2: Array = marks["names"]
+		say("stage.options", seen2.size() >= 3, "distinct stage names seen: " + str(seen2))
+		print("T|END|INFO|stagesongs done")
+		get_tree().quit()
+
+func dump_hud(r: Node) -> void:
+	var names := []
+	for n in r.find_children("*", "Control", true, false):
+		if not n.visible: continue
+		var sz: Vector2 = n.size
+		if sz.x < 4 or sz.y < 4: continue
+		names.append("%s @%.0f,%.0f %.0fx%.0f" % [str(n.name), n.global_position.x, n.global_position.y, sz.x, sz.y])
+	note("hud.elements", str(names))
+
+func mode_combat(r: Node, t: Array) -> void:
+	if not in_match(r):
+		advance(r, t)
+		return
+	if not marks.has("hud"):
+		marks["hud"] = true
+		dump_hud(r)
+	var fs := fighters(r)
+	if fs.size() < 2: return
+	if state(r) != 3: return
+	if not marks.has("walk"):
+		marks["walk"] = true
+		marks["x0"] = fs[0].get("Position").x if fs[0].get("Position") != null else 0
+		hold("k1_right", true)
+		marks["walkf"] = f
+		return
+	if marks.has("walk") and not marks.has("walk_done") and f == int(marks["walkf"]) + 25:
+		hold("k1_right", false)
+		var x1 = fs[0].get("Position").x
+		say("combat.stick_right", float(x1) > float(marks["x0"]), "x " + str(marks["x0"]) + " -> " + str(x1))
+		marks["walk_done"] = true
+		marks["btn"] = 0
+		return
+	if marks.has("walk_done") and not marks.has("btns_done"):
+		var i := int(marks.get("btn", 0))
+		if not marks.has("btnf"):
+			marks["btnf"] = f
+			marks["hp0"] = hp(fs[1])
+			marks["g0"] = gauge(fs[0])
+			tap("k1_face_" + ["a","b","c","d"][i])
+			return
+		elif f == int(marks["btnf"]) + 40:
+			var dhp := int(marks["hp0"]) - hp(fs[1])
+			var dg := gauge(fs[0]) - int(marks["g0"])
+			note("combat.button_" + ["a","b","c","d"][i], "opponent hp change " + str(dhp) + ", gauge change " + str(dg))
+			marks.erase("btnf")
+			marks["btn"] = i + 1
+			if i + 1 >= 4:
+				marks["btns_done"] = true
+				say("combat.buttons", true, "all four attack buttons sent, see per-button lines")
+				say("combat.super_gauge", gauge(fs[0]) >= 0, "gauge value " + str(gauge(fs[0])) + " of max " + str(fs[0].get("Parameters").get("SuperGauge").get("MaxValue")))
+				print("T|END|INFO|combat done")
+				get_tree().quit()

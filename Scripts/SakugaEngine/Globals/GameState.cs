@@ -34,8 +34,8 @@ namespace SakugaEngine.GameState
             StanceManager.GetStateData(ref reference.StanceManager);
 
             LayerSorting = reference.LayerSorting;
-            BounceXIntensity = reference.LayerSorting;
-            BounceYIntensity = reference.LayerSorting;
+            BounceXIntensity = reference.BounceXIntensity;
+            BounceYIntensity = reference.BounceYIntensity;
             //SuperFlashing = reference.SuperFlashing;
             CinematicState = reference.CinematicState;
             HitstunType = reference.HitstunType;
@@ -55,8 +55,8 @@ namespace SakugaEngine.GameState
             StanceManager.SetStateData(ref reference.StanceManager);
 
             reference.LayerSorting = LayerSorting;
-            reference.BounceXIntensity = LayerSorting;
-            reference.BounceYIntensity = LayerSorting;
+            reference.BounceXIntensity = BounceXIntensity;
+            reference.BounceYIntensity = BounceYIntensity;
             //reference.SuperFlashing = SuperFlashing;
             reference.CinematicState = CinematicState;
             reference.HitstunType = HitstunType;
