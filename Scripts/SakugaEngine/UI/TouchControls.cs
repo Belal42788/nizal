@@ -33,6 +33,7 @@ namespace SakugaEngine.UI
         private readonly Rect2[] buttons = new Rect2[4];
 
         private Vector2 padCenter;
+        private Vector2 padRest;
         private float dp = 1;
         private string prefix = "";
 
@@ -75,7 +76,8 @@ namespace SakugaEngine.UI
             float right = offsetX + (UiScale.GridWidth - Margin) * dp;
             float bottom = UiScale.GridHeight * dp - Margin * dp;
 
-            padCenter = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
+            padRest = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
+            if (padFingers.Count == 0) padCenter = padRest;
 
             float size = ButtonSize * dp;
             float step = (ButtonSize + Gap) * dp;
@@ -98,14 +100,20 @@ namespace SakugaEngine.UI
                 {
                     Vector2 position = ToLocalPosition(touch.Position);
                     fingers[touch.Index] = position;
-                    //A finger that starts on the pad stays on the pad until it lifts
-                    if (PadArea().HasPoint(position)) padFingers.Add(touch.Index);
+                    //The stick floats: a thumb landing anywhere in the left half of the screen
+                    //puts the pad under it, so the player never has to find a fixed circle.
+                    if (PadZone().HasPoint(position) && !OnAnyButton(position))
+                    {
+                        padFingers.Add(touch.Index);
+                        padCenter = ClampPad(position);
+                    }
                     Latch(touch.Index);
                 }
                 else
                 {
                     fingers.Remove(touch.Index);
                     padFingers.Remove(touch.Index);
+                    if (padFingers.Count == 0) padCenter = padRest;
                 }
                 QueueRedraw();
             }
@@ -171,7 +179,6 @@ namespace SakugaEngine.UI
                 Vector2 center = buttons[i].GetCenter();
                 bool down = held[FirstButton + i];
                 DrawCircle(center, buttons[i].Size.X / 2, down ? active : idle);
-                DrawArc(center, buttons[i].Size.X / 2, 0, Mathf.Tau, 32, ring, 2 * dp);
                 DrawString(font, center + new Vector2(-buttons[i].Size.X / 2, fontSize * 0.35f), Labels[i],
                     HorizontalAlignment.Center, buttons[i].Size.X, fontSize,
                     down ? new Color(0f, 0f, 0f, 1f) : new Color(1f, 1f, 1f, 1f));
@@ -181,12 +188,30 @@ namespace SakugaEngine.UI
         private Vector2 ToLocalPosition(Vector2 viewportPosition) =>
             GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition;
 
-        private Rect2 PadArea()
+        //The whole left half of the screen is the stick's territory; the buttons own the right.
+        private Rect2 PadZone()
         {
-            //Slightly larger than the drawn pad so a thumb does not miss it
+            float width = UiScale.GridWidth * dp;
+            float height = UiScale.GridHeight * dp;
+            return new Rect2(new Vector2(0, 0), new Vector2(width * 0.5f, height));
+        }
 
-            float half = (PadSize / 2 + Margin) * dp;
-            return new Rect2(padCenter - new Vector2(half, half), half * 2, half * 2);
+        private bool OnAnyButton(Vector2 position)
+        {
+            for (int i = 0; i < buttons.Length; i++)
+                if (buttons[i].Grow(Gap * dp / 2).HasPoint(position)) return true;
+            return false;
+        }
+
+        //Keep the whole pad on screen when a thumb lands near an edge.
+        private Vector2 ClampPad(Vector2 position)
+        {
+            float half = PadSize * dp / 2;
+            float width = UiScale.GridWidth * dp;
+            float height = UiScale.GridHeight * dp;
+            return new Vector2(
+                Mathf.Clamp(position.X, half, width - half),
+                Mathf.Clamp(position.Y, half, height - half));
         }
 
         private void Latch(int finger)
