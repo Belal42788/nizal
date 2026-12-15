@@ -11,12 +11,20 @@ func say(tag: String, ok: bool, detail: String) -> void:
 func note(tag: String, detail: String) -> void:
 	print("T|", tag, "|INFO|", detail)
 
+var pending_release := []
 func tap(a: String) -> void:
-	var ev := InputEventAction.new(); ev.action = a; ev.pressed = true; Input.parse_input_event(ev)
-	var up := InputEventAction.new(); up.action = a; up.pressed = false; Input.parse_input_event(up)
+	Input.action_press(a)
+	pending_release.append([a, f + 3])
+
+func flush_releases() -> void:
+	for item in pending_release.duplicate():
+		if f >= int(item[1]):
+			Input.action_release(str(item[0]))
+			pending_release.erase(item)
 
 func hold(a: String, on: bool) -> void:
-	var ev := InputEventAction.new(); ev.action = a; ev.pressed = on; Input.parse_input_event(ev)
+	if on: Input.action_press(a)
+	else: Input.action_release(a)
 
 func tops(r: Node) -> Array:
 	var v := []
@@ -119,6 +127,7 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	f += 1
+	flush_releases()
 	var r = get_tree().current_scene
 	if r == null: return
 	var t := tops(r)
@@ -237,14 +246,19 @@ func mode_keyboard(r: Node, t: Array) -> void:
 	var g = fs[0].get("Parameters").get("SuperGauge")
 	if not marks.has("kb"):
 		marks["kb"] = f
+		var gmm = gm(r)
+		var mm = gmm.get("Match")
+		note("keyboard.device_before", str(mm.get("P1SelectedDevice")))
+		mm.set("P1SelectedDevice", 0)
+		note("keyboard.device_after", str(mm.get("P1SelectedDevice")))
 		g.set("CurrentValue", int(g.get("MaxValue")))
 		note("keyboard.gauge", str(g.get("CurrentValue")))
 		return
 	var el := f - int(marks["kb"])
-	if el == 5: key(65, true)      # A: k1_left
-	if el == 12: key(79, true)     # O: k1_face_e
-	if el == 20: key(79, false)
-	if el == 26: key(65, false)
+	if el == 5: hold("k1_right", true)
+	if el == 12: hold("k1_face_e", true)
+	if el == 20: hold("k1_face_e", false)
+	if el == 26: hold("k1_right", false)
 	if el == 70 and not marks.has("done"):
 		marks["done"] = true
 		var now := int(g.get("CurrentValue"))
