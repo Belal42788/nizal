@@ -282,7 +282,7 @@ func mode_super(r: Node, t: Array) -> void:
 		print("SUPER seq begins at frame ", f)
 		return
 	# quarter circle forward + each attack button, then half circle back, then dragon punch motion
-	var seq := ["right","down","right","face_a", "right","down","right","face_b"]
+	var seq := ["right","down","right","hold_c"]
 	var i := int(marks.get("si", 0))
 	if not marks.has("sf"):
 		marks["sf"] = f
@@ -290,7 +290,10 @@ func mode_super(r: Node, t: Array) -> void:
 	var el := f - int(marks["sf"])
 	if i < seq.size() and el % 4 == 0:
 		var step: String = seq[i]
-		if step.begins_with("face_"): tap("k1_" + step)
+		if step == "hold_c":
+			hold("k1_right", true)
+			tap("k1_face_c")
+		elif step.begins_with("face_"): tap("k1_" + step)
 		else:
 			hold("k1_" + step, true)
 			marks["held"] = step
