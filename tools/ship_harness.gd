@@ -76,6 +76,7 @@ func _process(_d: float) -> void:
 		print("SHH match started at f=", match_at)
 	if match_at > 0 and OS.get_environment("RESULT") != "" and not has_meta("killed") and f == match_at + 60:
 		set_meta("killed", true)
+		set_meta("killed_at", f)
 		var target := int(OS.get_environment("KILL"))
 		var gm2 = r.get_node_or_null("GameManager")
 		if gm2 != null:
@@ -103,6 +104,10 @@ func _process(_d: float) -> void:
 				var gms = live.get("SelectedModeSettings")
 				if gms != null:
 					gms.set("CanKO", true)
+					var mon0 = r.get_node_or_null("GameMonitor")
+					if mon0 != null:
+						mon0.set("RoundsToWin", 1)
+						print("SHH live RoundsToWin=", mon0.get("RoundsToWin"))
 					print("SHH live CanKO=", gms.get("CanKO"))
 		var hs := []
 		for n in r.find_children("*", "", true, false):
@@ -120,6 +125,28 @@ func _process(_d: float) -> void:
 			var cls = str(sc2.get_global_name()) if sc2 != null else ""
 			if cls != "":
 				print("TREE ", n.get_path(), " :: ", cls)
+	if has_meta("killed") and f < int(get_meta("killed_at")) + 200:
+		var mon2 = r.get_node_or_null("GameMonitor")
+		if mon2 != null:
+			var cards2 = mon2.get("Cards")
+			print("TRACE f=", f, " state=", mon2.get("MatchState"), " winner=", mon2.get("RoundWinner"), " round=", mon2.get("CurrentRound"), " rtw=", mon2.get("RoundsToWin"), " vc=", mon2.get("VictoryCounter"), " anim=", cards2.get("CurrentAnimation") if cards2 else "?", " cframe=", cards2.get("Frame") if cards2 else "?")
+			var st2 := int(mon2.get("MatchState"))
+			if cards2 != null and int(cards2.get("CurrentAnimation")) >= 0 and not has_meta("kocard"):
+				set_meta("kocard", f)
+				print("SHH round card animation ", cards2.get("CurrentAnimation"), " at f=", f)
+			if has_meta("kocard") and not has_meta("kocard_shot") and f == int(get_meta("kocard")) + 10:
+				set_meta("kocard_shot", true)
+				shot("/tmp/ship_kocard_" + OS.get_environment("KILL") + ".png")
+			if st2 == 9 and not has_meta("state9_at"):
+				set_meta("state9_at", f)
+			if has_meta("state9_at") and not has_meta("results_shot") and f == int(get_meta("state9_at")) + 30:
+				set_meta("results_shot", true)
+				print("SHH results screen at f=", f)
+				shot("/tmp/ship_results_" + OS.get_environment("KILL") + ".png")
+			if st2 >= 8 and not has_meta("outro_shot"):
+				set_meta("outro_shot", f)
+				print("SHH match outro/results at f=", f, " state=", st2)
+				shot("/tmp/ship_match_end.png")
 	if match_at > 0 and f == match_at + 95:
 		var gm3 = r.get_node_or_null("GameManager")
 		if gm3 != null:
@@ -143,18 +170,19 @@ func _process(_d: float) -> void:
 		unpaused = true
 		tap("pause")
 	if match_at > 0 and not has_meta("win_at"):
-		for n in r.find_children("*", "", true, false):
-			var sc = n.get_script()
-			if sc == null or not ("MatchCardsController" in str(sc.get_global_name())): continue
-			var anim := int(n.get("CurrentAnimation"))
-			if anim == 4 or anim == 5:
-				set_meta("win_at", f)
-				set_meta("win_name", "P1WinCard" if anim == 4 else "P2WinCard")
-				print("SHH win card animation ", anim, " started at f=", f)
-	if has_meta("win_at") and f == int(get_meta("win_at")) + 45:
+		var mon4 = r.get_node_or_null("GameMonitor")
+		if mon4 != null:
+			var cards4 = mon4.get("Cards")
+			if cards4 != null:
+				var anim := int(cards4.get("CurrentAnimation"))
+				if anim == 4 or anim == 5:
+					set_meta("win_at", f)
+					set_meta("win_name", "P1WinCard" if anim == 4 else "P2WinCard")
+					print("SHH win card animation ", anim, " started at f=", f)
+	if has_meta("win_at") and f == int(get_meta("win_at")) + 40:
 		got_win = true
 		shot("/tmp/ship_win.png")
-	if got_win and f > int(get_meta("win_at")) + 60:
+	if has_meta("results_shot") and f == int(get_meta("results_shot")) + 20:
 		get_tree().quit()
 	if f % 8 == 0:
 		if f > 40 and "MainMenu" in t and once("versus"):
