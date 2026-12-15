@@ -33,6 +33,55 @@ namespace SakugaEngine.UI
         [Export] private Label P1Debug;
         [Export] private Label P2Debug;
 
+        //The HUD is authored on a 1560x720 grid, which is 16:9 and nothing else. On a narrower
+        //screen the cluster kept its authored offsets, so the portraits slid under the screen
+        //edges, the combo counters lost their first digits and the hit lines started off-screen.
+        //Everything the HUD draws hangs off three nodes, so one uniform scale of those three
+        //keeps the authored look and makes it fit any width. It never scales up past the design
+        //size, so a 16:9 screen looks exactly as it did.
+        private const float DesignWidth = 1560f;
+        private const float DesignHeight = 720f;
+
+        private Control healthBars;
+        private Control comboCounters;
+        private Control p1Notifications;
+        private Control p2Notifications;
+
+        public override void _Ready()
+        {
+            base._Ready();
+            healthBars = GetNodeOrNull<Control>("HealthBars");
+            comboCounters = GetNodeOrNull<Control>("ComboCounters");
+            p1Notifications = GetNodeOrNull<Control>("P1HitNotifications");
+            p2Notifications = GetNodeOrNull<Control>("P2HitNotifications");
+            GetViewport().SizeChanged += LayoutHud;
+            LayoutHud();
+        }
+
+        public override void _ExitTree()
+        {
+            if (GetViewport() != null) GetViewport().SizeChanged -= LayoutHud;
+        }
+
+        private void LayoutHud()
+        {
+            Vector2 view = GetViewportRect().Size;
+            if (view.X <= 0f || view.Y <= 0f) return;
+            float scale = Mathf.Min(view.X / DesignWidth, view.Y / DesignHeight);
+            scale = Mathf.Min(scale, 1f);
+            //Scaling the HUD root rather than its three groups keeps every element in the same
+            //relationship it has on 16:9, so nothing drifts into the frame edges on its own.
+            PivotOffset = Vector2.Zero;
+            Scale = new Vector2(scale, scale);
+        }
+
+        private static void ApplyScale(Control c, float scale)
+        {
+            if (c == null) return;
+            c.PivotOffset = Vector2.Zero;
+            c.Scale = new Vector2(scale, scale);
+        }
+
         public void Setup(SakugaActor[] fighters)
         {
             //The HUD text is part of the interface, so it takes the game's type set like every
