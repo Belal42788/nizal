@@ -12,9 +12,26 @@ namespace SakugaEngine.UI
         private const int MaxTitleFont = 75;
         private const int MaxNameFont = 50;
 
+        private string _lastP1 = "";
+        private string _lastP2 = "";
+
         public override void _Ready()
         {
             GetViewport().SizeChanged += Fit;
+            Fit();
+        }
+
+        //The names arrive after this screen is built, so the first fit measures the placeholder text.
+        //Refit whenever the text changes, which is one frame later and before the screen is read.
+        public override void _Process(double delta)
+        {
+            Label p1 = GetNodeOrNull<Label>("P1SelectedName");
+            Label p2 = GetNodeOrNull<Label>("P2SelectedName");
+            string t1 = p1?.Text ?? "";
+            string t2 = p2?.Text ?? "";
+            if (t1 == _lastP1 && t2 == _lastP2) return;
+            _lastP1 = t1;
+            _lastP2 = t2;
             Fit();
         }
 
@@ -64,7 +81,7 @@ namespace SakugaEngine.UI
         //size is clipped inside its own lane rather than allowed into the other one.
         private static void Shrink(Label label, float available, int maxFont)
         {
-            Font font = label.GetThemeFont("font");
+            Font font = label.GetThemeFont("font") ?? ThemeDB.FallbackFont;
             int size = maxFont;
             if (font != null)
             {

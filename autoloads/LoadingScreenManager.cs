@@ -25,10 +25,22 @@ public partial class LoadingScreenManager : Node
     {
         Instance = this;
 
-        LoadingScreenSimple = GD.Load<PackedScene>(SimpleDir).Instantiate() as Control;
-        LoadingScreenMatchStart = GD.Load<PackedScene>(MatchDir).Instantiate() as Control;
-        AddChild(LoadingScreenSimple);
-        AddChild(LoadingScreenMatchStart);
+        //The autoload is a scene that already carries both screens, so instantiating two more put a
+        //second, older copy of each on screen: the fitted text and the unfitted text drew over each
+        //other, which is what made the names collide. Use what the scene brought, and only build a
+        //pair when it brought nothing.
+        LoadingScreenSimple = GetNodeOrNull<Control>("LoadingScreenSimple");
+        LoadingScreenMatchStart = GetNodeOrNull<Control>("LoadingScreenMatch");
+        if (LoadingScreenSimple == null)
+        {
+            LoadingScreenSimple = GD.Load<PackedScene>(SimpleDir).Instantiate() as Control;
+            AddChild(LoadingScreenSimple);
+        }
+        if (LoadingScreenMatchStart == null)
+        {
+            LoadingScreenMatchStart = GD.Load<PackedScene>(MatchDir).Instantiate() as Control;
+            AddChild(LoadingScreenMatchStart);
+        }
         LoadingScreenSimple.Visible = false;
         LoadingScreenMatchStart.Visible = false;
     }
@@ -72,7 +84,6 @@ public partial class LoadingScreenManager : Node
         currentLoadingScene = nextScene;
         ResourceLoader.LoadThreadedRequest(currentLoadingScene);
         CallDeferred("MatchSceneSetup", player1Profile, player2Profile);
-        GD.Print($"LSCREEN LoadMatch t={Time.GetTicksMsec()} scene={nextScene}");
         _matchScreenActive = true;
         _matchScreenShownAt = Time.GetTicksMsec();
         LoadingScreenMatchStart.SetDeferred(Control.PropertyName.Visible, true);
@@ -81,7 +92,6 @@ public partial class LoadingScreenManager : Node
     public void SceneLoaded()
     {
         //ResourceLoader.LoadThreadedGet(currentLoadingScene).NativeInstance;
-        GD.Print($"LSCREEN SceneLoaded t={Time.GetTicksMsec()} held={(Time.GetTicksMsec() - _matchScreenShownAt)}ms");
         GetTree().ChangeSceneToFile(currentLoadingScene);
         GD.Print($"Scene {currentLoadingScene} loaded successfully!");
         LoadingScreenSimple.Visible = false;
