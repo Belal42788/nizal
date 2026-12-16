@@ -313,11 +313,9 @@ namespace SakugaEngine.UI
             gridOffsetX = UiScale.OffsetX;
             Vector2 logical = new Vector2(UiScale.Dp, UiScale.Dp);
             if (p1Pill == null) p1Pill = MakePill(this, "P1", true);
-            if (cpuPill == null) cpuPill = MakePill(this, "CPU", false);
-            p1Pill.Position = new Vector2(44 * logical.X + gridOffsetX, 50 * logical.Y);
-            p1Pill.Size = new Vector2(60, 16) * logical;
-            cpuPill.Position = new Vector2(696 * logical.X + gridOffsetX, 50 * logical.Y);
-            cpuPill.Size = new Vector2(60, 16) * logical;
+            if (cpuPill == null) cpuPill = MakePill(this, "P2", false);
+            LayoutTurnPill(p1Pill, 0, logical);
+            LayoutTurnPill(cpuPill, 1, logical);
 
             UpdateFightButton();
             UpdateMenuVisuals();
@@ -360,7 +358,9 @@ namespace SakugaEngine.UI
                     portraitPlayerClip = MakeClip(this, "PortraitPlayerClip");
                     P1SelectedRender.Reparent(portraitPlayerClip, false);
                 }
-                Place(portraitPlayerClip, logical, 36, 40, 232, 224);
+                //The tag strip at the top of the panel belongs to the pill, so the art starts
+                //under it: the label never sits on the fighter's head, whatever it says.
+                Place(portraitPlayerClip, logical, 36, 62, 232, 202);
                 FillHeight(P1SelectedRender, portraitPlayerClip.Size);
             }
             if (P2SelectedRender != null)
@@ -370,7 +370,7 @@ namespace SakugaEngine.UI
                     portraitCpuClip = MakeClip(this, "PortraitCpuClip");
                     P2SelectedRender.Reparent(portraitCpuClip, false);
                 }
-                Place(portraitCpuClip, logical, 532, 40, 232, 224);
+                Place(portraitCpuClip, logical, 532, 62, 232, 202);
                 //Both side panels show the same image: the fighter's full-body idle frame. The card
                 //in the middle carries the bust and stays out of the panels.
                 SetProfileRender(P2SelectedRender, fightersList.elements[P2Selected].Profile);
@@ -626,11 +626,52 @@ namespace SakugaEngine.UI
             return new Rect2(rect.Position, rect.Size);
         }
 
-        //The character screen showed no sign of whose turn it was: both portrait panels were the
-        //same plate and both pills the same dim outline, so in versus nothing said whether P1 was
-        //still picking or P2 was up. It gets the stage screen's marker: the picking side's pill
-        //fills gold with dark text and its panel border goes bright and thick, the other side stays
-        //a plain dim outline. Same pills, same plates, nothing drawn over anything.
+        private string SideTag(int player)
+        {
+            string seat = player == 0 ? "P1" : "P2";
+            if (Match.SelectedModeSettings.NetcodeMode == NetcodeMode.ONLINE)
+                return seat; //A remote seat has no local device, but is not the CPU.
+
+            int device = player == 0 ? Match.P1SelectedDevice : Match.P2SelectedDevice;
+            return device >= 0 ? seat : Match.SelectedModeSettings.NoAI ? "DUMMY" : "CPU";
+        }
+
+        //The tag lives in the clear strip at the top of its own portrait panel, above the head,
+        //and it is sized from its own lettering. A Label grows to its text the moment it is given
+        //some, so the font is set first and the rect is measured from that font.
+        private const float PillBandY = 42;
+        private const float PillBandH = 18;
+
+        private void LayoutTurnPill(Label pill, int player, Vector2 logical)
+        {
+            string side = SideTag(player);
+            bool choosing = SelectionMode == CharacterSelectMode.CHARACTER_SELECT &&
+                player == (P1Finished ? 1 : 0);
+            pill.Text = !choosing ? side :
+                side == "CPU" ? "PICK CPU" :
+                side == "DUMMY" ? "SET DUMMY" :
+                Match.SelectedModeSettings.NetcodeMode == NetcodeMode.ONLINE ? $"PICK {side}" :
+                PlayerSelection == CharacterSelectStyle.VERSUS ? $"{side} PICK" : "YOUR PICK";
+            pill.ClipText = true;
+
+            float dp = logical.X;
+            int fontSize = MenuSkin.Px(choosing ? MenuSkin.LabelUnits : MenuSkin.PlateUnits);
+            pill.AddThemeFontSizeOverride("font_size", fontSize);
+            float room = 212 * dp;
+            float measured = MenuSkin.Pixel().GetStringSize(pill.Text, fontSize: fontSize).X;
+            while (measured > room && fontSize > 6)
+            {
+                fontSize--;
+                pill.AddThemeFontSizeOverride("font_size", fontSize);
+                measured = MenuSkin.Pixel().GetStringSize(pill.Text, fontSize: fontSize).X;
+            }
+
+            float width = Mathf.Clamp((measured + 14 * dp) / dp, 60, 216);
+            float panelLeft = player == 0 ? 36 : 532;
+            Place(pill, logical, panelLeft + (232 - width) * 0.5f, PillBandY, width, PillBandH);
+        }
+
+        //The active pill says what to pick, in addition to the existing gold portrait border.
         private void UpdateTurnMarker()
         {
             if (SelectionMode != CharacterSelectMode.CHARACTER_SELECT)
@@ -886,7 +927,9 @@ namespace SakugaEngine.UI
 
         private void SelectCharacterP2()
         {
-            if (PlayerSelection > 0 && !P1Finished) return;
+            //The active pill and the touch arrows start on P1 in every mode.
+            //Do not let a second device confirm invisibly before that turn is done.
+            if (!P1Finished) return;
             if (P2Up)
             {
                 AudioManager.Instance.PlayMenuClip(0);
@@ -1205,7 +1248,6 @@ namespace SakugaEngine.UI
             //plate like the others and it cannot be made into one, so it stays off the card and
             //the pill beside the portrait says which side is which instead.
             P2Cursor.Visible = false;
-            if (cpuPill != null) cpuPill.Text = Match != null && Match.P2SelectedDevice < 0 ? "CPU" : "P2";
 
             if (P1Selected < fightersList.elements.Length)
             {
