@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="HitboxSettings" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/HitboxSettings.cs" id="1"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/HitboxElement.cs" id="2"]
+[ext_resource type="Resource" path="res://Fighters/Shared/HitboxPresets/Pushbox_Idle.tres" id="3"]
+
+[sub_resource type="Resource" id="Hurt0"]
+script = ExtResource("2")
+Center = Vector2i(0, 8750)
+Size = Vector2i(5000, 7500)
+
+[sub_resource type="Resource" id="Hurt1"]
+script = ExtResource("2")
+Center = Vector2i(650, 14000)
+Size = Vector2i(3000, 3000)
+
+[sub_resource type="Resource" id="Hurt2"]
+script = ExtResource("2")
+Center = Vector2i(-3660, 750)
+Size = Vector2i(2040, 1500)
+
+[sub_resource type="Resource" id="Hurt3"]
+script = ExtResource("2")
+Center = Vector2i(3360, 750)
+Size = Vector2i(2520, 1500)
+
+[sub_resource type="Resource" id="Hurt4"]
+script = ExtResource("2")
+Center = Vector2i(-3120, 2400)
+Size = Vector2i(1560, 1800)
+
+[sub_resource type="Resource" id="Hurt5"]
+script = ExtResource("2")
+Center = Vector2i(2760, 2400)
+Size = Vector2i(1800, 1800)
+
+[sub_resource type="Resource" id="Hurt6"]
+script = ExtResource("2")
+Center = Vector2i(-2100, 4150)
+Size = Vector2i(2820, 1700)
+
+[sub_resource type="Resource" id="Hurt7"]
+script = ExtResource("2")
+Center = Vector2i(1890, 4150)
+Size = Vector2i(3000, 1700)
+
+[resource]
+script = ExtResource("1")
+Pushbox = ExtResource("3")
+Hitboxes = [SubResource("Hurt0"), SubResource("Hurt1"), SubResource("Hurt2"), SubResource("Hurt3"), SubResource("Hurt4"), SubResource("Hurt5"), SubResource("Hurt6"), SubResource("Hurt7")]

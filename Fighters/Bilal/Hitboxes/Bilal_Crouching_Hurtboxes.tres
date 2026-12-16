@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HitboxSettings" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/HitboxSettings.cs" id="1"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/HitboxElement.cs" id="2"]
+[ext_resource type="Resource" path="res://Fighters/Shared/HitboxPresets/Pushbox_Crouch.tres" id="3"]
+
+[sub_resource type="Resource" id="Hurt0"]
+script = ExtResource("2")
+Center = Vector2i(0, 4650)
+Size = Vector2i(6000, 2700)
+
+[sub_resource type="Resource" id="Hurt1"]
+script = ExtResource("2")
+Center = Vector2i(800, 7100)
+Size = Vector2i(3000, 3000)
+
+[sub_resource type="Resource" id="Hurt2"]
+script = ExtResource("2")
+Center = Vector2i(-4740, 750)
+Size = Vector2i(2640, 1500)
+
+[sub_resource type="Resource" id="Hurt3"]
+script = ExtResource("2")
+Center = Vector2i(4320, 750)
+Size = Vector2i(3600, 1500)
+
+[sub_resource type="Resource" id="Hurt4"]
+script = ExtResource("2")
+Center = Vector2i(-3000, 2400)
+Size = Vector2i(4440, 1800)
+
+[sub_resource type="Resource" id="Hurt5"]
+script = ExtResource("2")
+Center = Vector2i(2880, 2400)
+Size = Vector2i(5100, 1800)
+
+[resource]
+script = ExtResource("1")
+Pushbox = ExtResource("3")
+Hitboxes = [SubResource("Hurt0"), SubResource("Hurt1"), SubResource("Hurt2"), SubResource("Hurt3"), SubResource("Hurt4"), SubResource("Hurt5")]
