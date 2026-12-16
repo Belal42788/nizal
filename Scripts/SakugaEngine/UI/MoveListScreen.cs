@@ -2,13 +2,12 @@ using Godot;
 
 namespace SakugaEngine.UI
 {
-    //One screen that says what the moves are and how to do them. The names in the left column are
-    //the MoveName values from the move data, not descriptions of the animation; the right column is
-    //the input a player actually presses. Not reachable from the menu yet - it exists so the layout
-    //can be looked at before it is wired in.
+    //MoveName is the resource name, not the command. The inputs here follow each move's
+    //MotionInputs resource and the touchscreen's A/B/C/D labels.
     public partial class MoveListScreen : Control
     {
         private const float Margin = 26f;
+        public event System.Action Closed;
 
         private static readonly string[][] Rows =
         {
@@ -21,13 +20,13 @@ namespace SakugaEngine.UI
             new[] { "j.5A", "AIR + LP" },
             new[] { "j.5B", "AIR + RP" },
             new[] { "j.5C", "AIR + LK" },
-            new[] { "66B", "FORWARD, FORWARD + RP" },
-            new[] { "236A", "QUARTER CIRCLE FWD + LP" },
-            new[] { "236B_1", "QUARTER CIRCLE FWD + RP" },
-            new[] { "623C", "DRAGON PUNCH + LK" },
-            new[] { "BC_Charge", "RP + LK" },
-            new[] { "Throw", "LP + RP" },
-            new[] { "236BC", "QUARTER CIRCLE FWD + RP + LK" },
+            new[] { "66B", "DASH, THEN RP" },
+            new[] { "236A", "E*" },
+            new[] { "236B_1", "FWD + E*" },
+            new[] { "623C", "AIR: DOWN + E*" },
+            new[] { "BC_Charge", "FWD + LK" },
+            new[] { "Throw", "FWD + RK" },
+            new[] { "236BC", "QCF + RP + LK" },
         };
 
         public override void _Ready()
@@ -38,9 +37,13 @@ namespace SakugaEngine.UI
             Label title = Make("Title", 0, 14, 400, 34, MenuSkin.Cream, true);
             title.Text = "MOVES";
 
-            Label back = Make("Back", 604, 14, 170, 24, MenuSkin.Muted, false);
-            back.Text = "BACK";
-            back.HorizontalAlignment = HorizontalAlignment.Right;
+            Button back = new Button { Name = "Back", Text = "BACK" };
+            MenuSkin.SkinButton(back, false);
+            AddChild(back);
+            back.Position = UiScale.Grid(665, 16);
+            back.Size = new Vector2(109, 36) * scale;
+            back.Pressed += Close;
+            back.GrabFocus();
 
             Label ladder = Make("Ladder", 0, 50, 760, 18, MenuSkin.Muted, false);
             ladder.Text = "LIGHT 400     MEDIUM 650     HEAVY 900";
@@ -50,14 +53,35 @@ namespace SakugaEngine.UI
             {
                 float x = i < 8 ? 0 : 380;
                 float row = i < 8 ? y + i * 26 : y + (i - 8) * 26;
-                Label name = Make("N" + i, x, row, 110, 20, MenuSkin.Cream, false);
+                Label name = Make("N" + i, x, row, 122, 20, MenuSkin.Cream, false);
                 name.Text = Rows[i][0];
-                Label input = Make("I" + i, x + 112, row, 268, 20, MenuSkin.Muted, false);
+                Label input = Make("I" + i, x + 132, row, 248, 20, MenuSkin.Muted, false);
                 input.Text = Rows[i][1];
             }
 
             Label super = Make("Super", 0, 300, 760, 20, MenuSkin.Cream, false);
-            super.Text = "236BC IS THE SUPER: IT NEEDS A FULL METER, 10,000 GAUGE. 7,500 DAMAGE FILLS ONE.";
+            super.Text = "236BC SUPER: COSTS A FULL METER (10,000). 2,500 BASE DAMAGE.";
+            Label note = Make("CommandKey", 0, 328, 760, 20, MenuSkin.Muted, false);
+            note.Text = "QCF: DOWN, DOWN-FORWARD, FORWARD.  *E IS NOT ON TOUCH.";
+        }
+
+        private void Close()
+        {
+            if (IsQueuedForDeletion()) return;
+            QueueFree();
+            Closed?.Invoke();
+        }
+
+        public override void _UnhandledInput(InputEvent input)
+        {
+            if (!input.IsActionPressed("ui_cancel")) return;
+            GetViewport().SetInputAsHandled();
+            Close();
+        }
+
+        public override void _Notification(int what)
+        {
+            if (what == NotificationWMGoBackRequest) Close();
         }
 
         private Label Make(string name, float x, float y, float w, float h, Color color, bool big)
