@@ -103,6 +103,12 @@ size_flags_vertical = 11
 text = "Versus mode"
 alignment = 0
 
+[node name="Button_MoveList" type="Button" parent="MainMenu/VBoxContainer" unique_id=1901885541]
+layout_mode = 2
+size_flags_vertical = 11
+text = "Move list"
+alignment = 0
+
 [node name="Button_Training" type="Button" parent="MainMenu/VBoxContainer" unique_id=1210790888]
 layout_mode = 2
 size_flags_vertical = 11
@@ -715,6 +721,7 @@ vertical_alignment = 1
 
 [connection signal="pressed" from="MainMenu/VBoxContainer/Button_Online" to="MainMenu" method="_OnOnlineButtonPressed"]
 [connection signal="pressed" from="MainMenu/VBoxContainer/Button_Arcade" to="MainMenu" method="_OnArcadeButtonPressed"]
+[connection signal="pressed" from="MainMenu/VBoxContainer/Button_MoveList" to="MainMenu" method="_OnMoveListButtonPressed"]
 [connection signal="pressed" from="MainMenu/VBoxContainer/Button_Versus" to="MainMenu" method="_OnVersusButtonPressed"]
 [connection signal="pressed" from="MainMenu/VBoxContainer/Button_Training" to="MainMenu" method="_OnTrainingButtonPressed"]
 [connection signal="pressed" from="MainMenu/VBoxContainer/Button_Replay" to="MainMenu" method="_OnReplayButtonPressed"]

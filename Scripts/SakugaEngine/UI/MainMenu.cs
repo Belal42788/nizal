@@ -42,6 +42,18 @@ namespace SakugaEngine.UI
             AudioManager.Instance.PlayAnnouncerClip(1);
         }
 
+        //Proposal: one screen that says what the moves are. It sits on the main menu until it
+        //is approved; the screen itself is Scenes/MoveList.tscn.
+        public void _OnMoveListButtonPressed()
+        {
+            PackedScene screen = GD.Load<PackedScene>("res://Scenes/MoveList.tscn");
+            if (screen == null) return;
+            Control list = screen.Instantiate<Control>();
+            GetTree().CurrentScene.AddChild(list);
+            list.SetAnchorsPreset(LayoutPreset.FullRect);
+            Visible = false;
+        }
+
         public void _OnArcadeButtonPressed()
         {
             Manager.matchSettings.SelectedMode = 0;
