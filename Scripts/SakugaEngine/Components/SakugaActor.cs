@@ -208,6 +208,9 @@ namespace SakugaEngine
 
             FrameProperties = InitialProperties;
             HitCheck = AllowHit;
+            //A round that ends in the middle of a cinematic left this set, and the round clock is
+            //held while it is set, so the next round could start with a frozen timer.
+            CinematicState = false;
         }
         
         public void InitializePool()

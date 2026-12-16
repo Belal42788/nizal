@@ -122,14 +122,24 @@ namespace SakugaEngine
 
         public bool CheckButtonInputs(int index, ButtonInputs buttonNumber, ButtonMode buttonMode)
         {
-            bool action_ba = GetButtonState(PlayerInputs.FACE_A, index, buttonMode);
-            bool action_bb = GetButtonState(PlayerInputs.FACE_B, index, buttonMode);
-            bool action_bc = GetButtonState(PlayerInputs.FACE_C, index, buttonMode);
-            bool action_bd = GetButtonState(PlayerInputs.FACE_D, index, buttonMode);
-            bool action_be = GetButtonState(PlayerInputs.FACE_E, index, buttonMode);
-            bool action_bf = GetButtonState(PlayerInputs.FACE_F, index, buttonMode);
-            bool action_bg = GetButtonState(PlayerInputs.FACE_G, index, buttonMode);
-            bool action_bh = GetButtonState(PlayerInputs.FACE_H, index, buttonMode);
+            //A chord is two or more buttons at once. Every button used to be tested in PRESS mode,
+            //which asks for the whole input word to have changed on this tick, so a chord only
+            //registered when both buttons went down in the same frame. A thumb on a touch screen
+            //lands them a few milliseconds apart, so the chord never came out. A chord now needs
+            //the buttons held together, which is what a player is actually doing.
+            int chordButtons = 0;
+            for (int bit = 0; bit < 8; bit++)
+                if (((int)buttonNumber & (1 << bit)) != 0) chordButtons++;
+            ButtonMode mode = buttonMode == ButtonMode.PRESS && chordButtons > 1 ? ButtonMode.HOLD : buttonMode;
+
+            bool action_ba = GetButtonState(PlayerInputs.FACE_A, index, mode);
+            bool action_bb = GetButtonState(PlayerInputs.FACE_B, index, mode);
+            bool action_bc = GetButtonState(PlayerInputs.FACE_C, index, mode);
+            bool action_bd = GetButtonState(PlayerInputs.FACE_D, index, mode);
+            bool action_be = GetButtonState(PlayerInputs.FACE_E, index, mode);
+            bool action_bf = GetButtonState(PlayerInputs.FACE_F, index, mode);
+            bool action_bg = GetButtonState(PlayerInputs.FACE_G, index, mode);
+            bool action_bh = GetButtonState(PlayerInputs.FACE_H, index, mode);
 
             bool canA = (buttonNumber & ButtonInputs.FACE_A) > 0;
             bool canB = (buttonNumber & ButtonInputs.FACE_B) > 0;
@@ -140,9 +150,10 @@ namespace SakugaEngine
             bool canG = (buttonNumber & ButtonInputs.FACE_G) > 0;
             bool canH = (buttonNumber & ButtonInputs.FACE_H) > 0;
 
-            return (buttonNumber == 0 && !action_ba && !action_bb && !action_bc && !action_bd && !action_be && !action_bf && !action_bg && !action_bh) ||
+            bool matched = (buttonNumber == 0 && !action_ba && !action_bb && !action_bc && !action_bd && !action_be && !action_bf && !action_bg && !action_bh) ||
                 (!canA || canA == action_ba) && (!canB || canB == action_bb) && (!canC || canC == action_bc) && (!canD || canD == action_bd) && 
                 (!canE || canE == action_be) && (!canF || canF == action_bf) && (!canG || canG == action_bg) && (!canH || canH == action_bh);
+            return matched;
         }
 
         public bool CheckChargeInputs(int index, int side, DirectionalInputs buttonNumber, int dirCharge)
