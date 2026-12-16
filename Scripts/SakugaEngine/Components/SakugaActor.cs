@@ -86,6 +86,14 @@ namespace SakugaEngine
         //block state - and nobody is: the block state is entered by the hit itself, further down
         //BlockHit. So the notice fired for every defender, and InstantBlockWindow was never read.
         //The guard press age is what the window was meant for.
+        //Meter for damage dealt or taken: the same rate both ways, so the fighter who is losing
+        //fills their bar faster, which is the comeback the meter is there to give.
+        public int GaugeGainForDamage(int damage)
+        {
+            if (Data == null || damage <= 0) return 0;
+            return (int)((long)damage * Data.MaxSuperGauge / GlobalVariables.DamagePerFullMeter);
+        }
+
         public bool IsInstantBlock()
         {
             if (Inputs == null || Inputs.InputHistory == null) return false;
@@ -536,9 +544,13 @@ namespace SakugaEngine
                 );
                 Parameters.TakeDamage(
                     finalDamage,
-                    profile.CurrentSuperGainOpp,
+                    GaugeGainForDamage(finalDamage),
                     profile.KillingBlow
                 );
+                //The attacker is paid on the same rate, from the damage that actually landed.
+                //Inside HitDamage the defender is `this` and the attacker is `target`.
+                if (target != null && target.Parameters != null && target.Parameters.SuperGauge != null)
+                    target.Parameters.SuperGauge.AddSuperGauge(target.GaugeGainForDamage(finalDamage));
                 
                 Parameters.Tracker.UpdateTrackers(finalDamage, stunFrame, finalHitstunForReal, (int)profile.HitType, canTech);
 
@@ -814,7 +826,7 @@ namespace SakugaEngine
                     HitPushback(target, GlobalVariables.DefaultKnockbackDuration, profile.CurrentCornerPushback);
                     CancelConditions |= CancelCondition.HIT_CANCEL;
 
-                    HitConfirm(target, profile.CurrentSuperGainSelf, profile.CurrentSeftHitstop, profile.CurrentHitVFX, contact);
+                    HitConfirm(target, 0, profile.CurrentSeftHitstop, profile.CurrentHitVFX, contact);
 
                     if (isCounter)
                     {

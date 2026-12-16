@@ -37,6 +37,12 @@ namespace SakugaEngine.Global
         public const uint DefaultThrowHitstop = 16;
         public const uint DefaultLongThrowHitstop = 30;
         public const uint FinalBlowHitstop = 60;
+        //Meter income is a fraction of the damage that changed hands, not a flat amount per hit, so
+        //a full bar costs the same whatever the ladder says. 7,500 damage dealt or taken fills it,
+        //which puts the first super around the middle of a round. The flat 250-and-100-per-hit it
+        //replaces needed about forty hits on a 10,000 gauge and never arrived inside 99 seconds.
+        public const int DamagePerFullMeter = 7500;
+        public const int BlockMeterFraction = 4;
         public const int DefaultSelfSuperGaugeGain = 250;
         public const int DefaultOpponentSuperGaugeGain = 100;
         public const int DefaultKnockbackDuration = 6;
