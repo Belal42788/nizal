@@ -8,7 +8,8 @@ namespace SakugaEngine.UI
     public partial class VsScreenFit : Control
     {
         private const float Margin = 26f;
-        private const float MiddleGap = 28f;
+        //About five percent of the visible width on a landscape phone.
+        private const float MiddleGapFraction = 0.047f;
         private const int MaxTitleFont = 75;
         private const int MaxNameFont = 50;
 
@@ -17,7 +18,7 @@ namespace SakugaEngine.UI
 
         public override void _Ready()
         {
-            GetViewport().SizeChanged += Fit;
+            Resized += Fit;
             Fit();
         }
 
@@ -39,6 +40,8 @@ namespace SakugaEngine.UI
         {
             Vector2 size = Size;
             if (size.X <= 1f) return;
+            float middleGap = Mathf.Round(size.X * MiddleGapFraction);
+            float nameWidth = size.X * 0.5f - Margin - middleGap * 0.5f;
 
             Label title = GetNodeOrNull<Label>("Title");
             if (title != null)
@@ -58,10 +61,10 @@ namespace SakugaEngine.UI
                 p1.AnchorLeft = 0f;
                 p1.AnchorRight = 0.5f;
                 p1.OffsetLeft = Margin;
-                p1.OffsetRight = -MiddleGap * 0.5f;
+                p1.OffsetRight = -middleGap * 0.5f;
                 p1.HorizontalAlignment = HorizontalAlignment.Left;
                 p1.ClipText = true;
-                Shrink(p1, size.X * 0.5f - Margin - MiddleGap * 0.5f, MaxNameFont);
+                Shrink(p1, nameWidth, MaxNameFont);
             }
 
             Label p2 = GetNodeOrNull<Label>("P2SelectedName");
@@ -69,11 +72,11 @@ namespace SakugaEngine.UI
             {
                 p2.AnchorLeft = 0.5f;
                 p2.AnchorRight = 1f;
-                p2.OffsetLeft = MiddleGap * 0.5f;
+                p2.OffsetLeft = middleGap * 0.5f;
                 p2.OffsetRight = -Margin;
                 p2.HorizontalAlignment = HorizontalAlignment.Right;
                 p2.ClipText = true;
-                Shrink(p2, size.X * 0.5f - Margin - MiddleGap * 0.5f, MaxNameFont);
+                Shrink(p2, nameWidth, MaxNameFont);
             }
         }
 
