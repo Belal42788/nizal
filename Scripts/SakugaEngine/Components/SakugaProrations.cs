@@ -23,6 +23,9 @@ namespace SakugaEngine
 
         public byte GravityDecayFactor = 0;
         public byte HitstunDecayFactor = 0;
+        //How many hits deep the current combo is. Reset with the rest of the prorations, which
+        //happens when the fighter returns to neutral.
+        public int ComboHits = 0;
 
         public ushort SelectDamageScaling(bool condition) => condition ? CurrentCornerDamageScaling : CurrentBaseDamageScaling;
 
@@ -43,13 +46,19 @@ namespace SakugaEngine
 
         public void RemoveDamageScaling(ushort value)
         {
-            if (CurrentBaseDamageScaling - value < GlobalVariables.BaseMinDamageScaling)
-                CurrentBaseDamageScaling = GlobalVariables.BaseMinDamageScaling;
-            else CurrentBaseDamageScaling -= value;
+            //The combo curve: nothing off the first hit, 5 off the second, 15 off each one after
+            //that, and never below the floor. The per-move value is kept for the moves that ask for
+            //a bigger step than the curve gives them.
+            ComboHits++;
+            ushort loss = ComboHits <= 1 ? (ushort)0 : (ushort)(ComboHits == 2 ? 5 : value);
 
-            if (CurrentCornerDamageScaling - value < GlobalVariables.CornerMinDamageScaling)
-                CurrentCornerDamageScaling = GlobalVariables.CornerMinDamageScaling;
-            else CurrentCornerDamageScaling -= value;
+            if (CurrentBaseDamageScaling - loss < GlobalVariables.MinComboDamageScaling)
+                CurrentBaseDamageScaling = GlobalVariables.MinComboDamageScaling;
+            else CurrentBaseDamageScaling -= loss;
+
+            if (CurrentCornerDamageScaling - loss < GlobalVariables.MinComboDamageScaling)
+                CurrentCornerDamageScaling = GlobalVariables.MinComboDamageScaling;
+            else CurrentCornerDamageScaling -= loss;
         }
 
         public void ResetDamageScaling()
@@ -68,13 +77,14 @@ namespace SakugaEngine
 
             GravityDecayFactor = 0;
             HitstunDecayFactor = 0;
+            ComboHits = 0;
         }
 
         public int CalculateCompleteDamage(int damage, int attackValue, int defenseValue, ushort damageScalingLoss)
         {
             var damageFactor = attackValue + (defenseValue - 100);
             var scaledDamage = (damage * CurrentDamageScaling) / 100;
-            var finalDamage = (scaledDamage * damageFactor) / 100;
+            var finalDamage = (int)(scaledDamage * damageFactor / 100 * GlobalVariables.GlobalDamageScale);
             if (finalDamage == 0) return finalDamage;
 
             RemoveDamageScaling(damageScalingLoss);

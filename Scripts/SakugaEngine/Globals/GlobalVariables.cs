@@ -41,6 +41,14 @@ namespace SakugaEngine.Global
         public const int DefaultOpponentSuperGaugeGain = 100;
         public const int DefaultKnockbackDuration = 6;
         public const int ThrowEscapePushForce = 45000;
+        //The combo damage curve, in percent of the move's own damage: full on the first hit, 95 on
+        //the second, then 15 off each hit down to a floor of 50. The flat 15-per-hit subtraction it
+        //replaces was a percentage of a 150-damage bar; on the 400/650/900 ladder it reached the old
+        //10% floor by the seventh hit, which turned long combos into chip damage.
+        public const ushort MinComboDamageScaling = 50;
+        //Every point of damage in the game passes through this one multiplier, so round length can
+        //be retuned by changing one number instead of editing sixteen moves.
+        public const float GlobalDamageScale = 1.0f;
         public const ushort BaseMinDamageScaling = 10;
         public const ushort BaseMaxDamageScaling = 100;
         public const ushort CornerMinDamageScaling = 15;
