@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="MoveSettings" load_steps=3 format=3 uid="uid://cp44wcvfgrkue"]
 
-[ext_resource type="Resource" path="res://Fighters/Kaede/Inputs/Back_E.tres" id="1_tyncq"]
+[ext_resource type="Resource" path="res://Fighters/Shared/Inputs/25_Input_236BC.tres" id="1_tyncq"]
 
 [ext_resource type="Script" uid="uid://gk1rkw667o4n" path="res://Scripts/SakugaEngine/Resources/MoveSettings.cs" id="2_ksgc6"]
 
