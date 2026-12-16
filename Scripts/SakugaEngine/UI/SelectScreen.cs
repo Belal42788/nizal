@@ -500,10 +500,15 @@ namespace SakugaEngine.UI
             //put them and hang over the stage view.
             Control p1Clip = StageSelectMode.GetNodeOrNull<Control>("../PortraitPlayerClip");
             Control p2Clip = StageSelectMode.GetNodeOrNull<Control>("../PortraitCpuClip");
-            if (p1Clip != null) { Place(p1Clip, logical, 26, 36, 188, 158); p1Clip.ClipContents = true; }
-            if (p2Clip != null) { Place(p2Clip, logical, 586, 36, 188, 158); p2Clip.ClipContents = true; }
-            FillClip(P1SelectedRender, p1Clip);
-            FillClip(P2SelectedRender, p2Clip);
+            //The frame stops below the tag pill: with the fighter filling the frame, a pill inside it
+            //would sit on his head. Same band the character screen uses, so the pill stays clear.
+            if (p1Clip != null) { Place(p1Clip, logical, 26, 62, 188, 132); p1Clip.ClipContents = true; }
+            if (p2Clip != null) { Place(p2Clip, logical, 586, 62, 188, 132); p2Clip.ClipContents = true; }
+            //The art is a square with the fighter in part of it, so fitting the square to the frame
+            //left the fighter at half the height it could be. FillHeight scales the pixels the
+            //fighter actually occupies, which is what the character screen already does.
+            FillHeight(P1SelectedRender, p1Clip != null ? p1Clip.Size : Vector2.Zero);
+            FillHeight(P2SelectedRender, p2Clip != null ? p2Clip.Size : Vector2.Zero);
             //StagePortrait is the card art itself, so it is placed as the card, once.
 
             if (stageP1Name == null || !IsInstanceValid(stageP1Name))
@@ -514,6 +519,11 @@ namespace SakugaEngine.UI
             stageP2Name.Text = P2NameText();
             PlaceControl(stageP1Name, logical, 20, 205, 200, 16, MenuSkin.LabelUnits);
             PlaceControl(stageP2Name, logical, 580, 205, 200, 16, MenuSkin.LabelUnits);
+            //The name has to fit the bar it sits in. It used to start flush on the bar's left edge
+            //and cross the right edge by 7 units, so the type comes down until the words fit
+            //inside the bar's own margin, with clipping as a backstop.
+            FitLabelToWidth(stageP1Name, logical, 200 - 14);
+            FitLabelToWidth(stageP2Name, logical, 200 - 14);
             //The card starts below the title, with air between them, or its top edge cuts the words.
             //It stops short of the song bar so the stage name has a clear line of its own: the
             //caption used to sit half under the bar.
@@ -736,6 +746,25 @@ namespace SakugaEngine.UI
         {
             c.Position = new Vector2(x * logical.X + gridOffsetX, y * logical.Y);
             c.Size = new Vector2(w, h) * logical;
+        }
+
+        //Shrinks a label's font until its text fits the width it has, in grid units, and clips the
+        //rest. The same measured fit the character screen's pill uses.
+        private static void FitLabelToWidth(Label label, Vector2 logical, float widthUnits)
+        {
+            if (label == null) return;
+            label.ClipText = true;
+            float dp = logical.X;
+            int fontSize = MenuSkin.Px(MenuSkin.LabelUnits);
+            label.AddThemeFontSizeOverride("font_size", fontSize);
+            float room = widthUnits * dp;
+            float measured = MenuSkin.Pixel().GetStringSize(label.Text, fontSize: fontSize).X;
+            while (measured > room && fontSize > 6)
+            {
+                fontSize--;
+                label.AddThemeFontSizeOverride("font_size", fontSize);
+                measured = MenuSkin.Pixel().GetStringSize(label.Text, fontSize: fontSize).X;
+            }
         }
 
         private static void PlaceControl(Control c, Vector2 logical, float x, float y, float w, float h, float fontSize)
