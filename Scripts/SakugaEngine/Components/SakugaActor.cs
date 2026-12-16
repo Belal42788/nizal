@@ -805,11 +805,15 @@ namespace SakugaEngine
                         HitPushback(target, GlobalVariables.DefaultKnockbackDuration, profile.CurrentCornerPushback);
                     }
                     CancelConditions |= CancelCondition.BLOCK_CANCEL;
+                    //A blocked hit is worth half a clean one, to both fighters.
+                    int blockMeter = GaugeGainForDamage(profile.BaseDamage) / GlobalVariables.BlockMeterDivisor;
                     HitConfirm(
-                        target, profile.CurrentSuperGainSelf, profile.CurrentBlockstop, 
+                        target, blockMeter, profile.CurrentBlockstop, 
                         profile.GuardCrush ? GlobalVariables.DefaultGuardCrushVFX : GlobalVariables.DefaultBlockVFX, 
                         contact
                     );
+                    if (target != null && target.Parameters != null && target.Parameters.SuperGauge != null)
+                        target.Parameters.SuperGauge.AddSuperGauge(blockMeter);
                 }
                 else
                 {

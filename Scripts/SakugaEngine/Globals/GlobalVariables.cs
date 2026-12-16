@@ -42,7 +42,9 @@ namespace SakugaEngine.Global
         //which puts the first super around the middle of a round. The flat 250-and-100-per-hit it
         //replaces needed about forty hits on a 10,000 gauge and never arrived inside 99 seconds.
         public const int DamagePerFullMeter = 7500;
-        public const int BlockMeterFraction = 4;
+        //A blocked hit pays both fighters half of what a clean hit would: the attacker half for
+        //getting it blocked, the defender half for stopping it. One rate, in one place.
+        public const int BlockMeterDivisor = 2;
         public const int DefaultSelfSuperGaugeGain = 250;
         public const int DefaultOpponentSuperGaugeGain = 100;
         public const int DefaultKnockbackDuration = 6;

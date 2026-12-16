@@ -148,6 +148,12 @@ namespace SakugaEngine
         private const int RoundEndMaxWait = 600;
         private int roundEndWait;
 
+        //A round that runs out level gets one overtime of ten seconds before it is called a draw.
+        //Without it the round simply looped: nobody scored, RoundsToWin was never reached, and the
+        //match could not end. He asked for the draw and then ten more seconds.
+        private const int OvertimeSeconds = 10;
+        private bool overtimeGiven;
+
         //GameManager feeds a zero word into the input history while the match is in ROUND_START or
         //ROUND_END, so the first frame of real input afterwards changes the word from nothing to
         //something. A button held through the round end therefore read as a fresh press, and the
@@ -276,6 +282,21 @@ namespace SakugaEngine
 
                 if (TimeUp)
                 {
+                    //Level on health at the bell: say so, then play on for ten seconds. Only if
+                    //that overtime also ends level does the round go to the draw.
+                    int h1 = _fighters[0].Parameters.Health.CurrentValue * 1000 / _fighters[0].Data.MaxHealth;
+                    int h2 = _fighters[1].Parameters.Health.CurrentValue * 1000 / _fighters[1].Data.MaxHealth;
+                    bool level = h1 == h2 && !_fighters[0].IsKO() && !_fighters[1].IsKO();
+                    if (level && !overtimeGiven)
+                    {
+                        overtimeGiven = true;
+                        ClockLimit = OvertimeSeconds;
+                        Clock = OvertimeSeconds * GlobalVariables.TicksPerSecond;
+                        GD.Print("Draw - overtime, ten more seconds");
+                        Cards.PlayKnockoutAnimation(-1, 3);
+                        DelayTimer.Start(Cards.GetStateDelay());
+                        return;
+                    }
                     GD.Print($"Time up!");
                     CheckVictoryConditions();
                     return;
@@ -295,6 +316,7 @@ namespace SakugaEngine
 
         public void ResetRound()
         {
+            overtimeGiven = false;
             FadeOut(20);
             MatchState = MatchState.NEXT_ROUND_TRANSITION;
         }
