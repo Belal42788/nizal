@@ -16,6 +16,11 @@ namespace SakugaEngine.UI
         Vector2 k2Pos;
         Vector2 j1Pos;
         Vector2 j2Pos;
+        //Where a joined device's card goes. The old pivots put it straight over the left arrow -
+        //and the right one half off the screen - so taking a device covered a control the player
+        //still has to press. The slots are the empty band above the grid, mirrored for player 2.
+        Vector2 slotP1;
+        Vector2 slotP2;
 
 		public override void _Ready()
 		{
@@ -73,6 +78,13 @@ namespace SakugaEngine.UI
 			k2Pos = cards[1].Position;
 			j1Pos = cards[2].Position;
 			j2Pos = cards[3].Position;
+
+			//The band between the player tags and the first row of cards, mirrored left and right.
+			//It is tall enough for a whole card, so nothing has to shrink to fit, and it clears the
+			//arrows above and below by more than the plate margin.
+			float slotY = 34f * scale;
+			slotP1 = new Vector2(offsetX + 20f * scale, slotY);
+			slotP2 = new Vector2(offsetX + 800f * scale - 20f * scale - cardW, slotY);
 		}
 
 		private void Skin()
@@ -126,8 +138,8 @@ namespace SakugaEngine.UI
                 else if (Manager.matchSettings.P2SelectedDevice == -1) Manager.matchSettings.P2SelectedDevice = 0;
             }
             
-            if (Manager.matchSettings.P2SelectedDevice == 0) DeviceWidgetKeyboard1.Position = PivotP2.Position;
-            else if (Manager.matchSettings.P1SelectedDevice == 0) DeviceWidgetKeyboard1.Position = PivotP1.Position;
+            if (Manager.matchSettings.P2SelectedDevice == 0) DeviceWidgetKeyboard1.Position = slotP2;
+            else if (Manager.matchSettings.P1SelectedDevice == 0) DeviceWidgetKeyboard1.Position = slotP1;
             else DeviceWidgetKeyboard1.Position = k1Pos;
 
             if (Input.IsActionJustPressed("k2_left"))
@@ -143,8 +155,8 @@ namespace SakugaEngine.UI
                 else if (Manager.matchSettings.P2SelectedDevice == -1) Manager.matchSettings.P2SelectedDevice = 1;
             }
             
-            if (Manager.matchSettings.P2SelectedDevice == 1) DeviceWidgetKeyboard2.Position = PivotP2.Position;
-            else if (Manager.matchSettings.P1SelectedDevice == 1) DeviceWidgetKeyboard2.Position = PivotP1.Position;
+            if (Manager.matchSettings.P2SelectedDevice == 1) DeviceWidgetKeyboard2.Position = slotP2;
+            else if (Manager.matchSettings.P1SelectedDevice == 1) DeviceWidgetKeyboard2.Position = slotP1;
             else DeviceWidgetKeyboard2.Position = k2Pos;
 
             if (Input.IsActionJustPressed("j1_left"))
@@ -160,8 +172,8 @@ namespace SakugaEngine.UI
                 else if (Manager.matchSettings.P2SelectedDevice == -1) Manager.matchSettings.P2SelectedDevice = 2;
             }
             
-            if (Manager.matchSettings.P2SelectedDevice == 2) DeviceWidgetController1.Position = PivotP2.Position;
-            else if (Manager.matchSettings.P1SelectedDevice == 2) DeviceWidgetController1.Position = PivotP1.Position;
+            if (Manager.matchSettings.P2SelectedDevice == 2) DeviceWidgetController1.Position = slotP2;
+            else if (Manager.matchSettings.P1SelectedDevice == 2) DeviceWidgetController1.Position = slotP1;
             else DeviceWidgetController1.Position = j1Pos;
 
             if (Input.IsActionJustPressed("j2_left"))
@@ -177,8 +189,8 @@ namespace SakugaEngine.UI
                 else if (Manager.matchSettings.P2SelectedDevice == -1) Manager.matchSettings.P2SelectedDevice = 3;
             }
             
-            if (Manager.matchSettings.P2SelectedDevice == 3) DeviceWidgetController2.Position = PivotP2.Position;
-            else if (Manager.matchSettings.P1SelectedDevice == 3) DeviceWidgetController2.Position = PivotP1.Position;
+            if (Manager.matchSettings.P2SelectedDevice == 3) DeviceWidgetController2.Position = slotP2;
+            else if (Manager.matchSettings.P1SelectedDevice == 3) DeviceWidgetController2.Position = slotP1;
             else DeviceWidgetController2.Position = j2Pos;
 
             bool key1Confirm = (Manager.matchSettings.P1SelectedDevice == 0 || Manager.matchSettings.P2SelectedDevice == 0) && Input.IsActionJustPressed("k1_accept");
