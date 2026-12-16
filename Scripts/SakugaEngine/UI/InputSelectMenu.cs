@@ -239,11 +239,19 @@ namespace SakugaEngine.UI
             if (key1Confirm || key2Confirm || joy1Confirm || joy2Confirm)
             {
                 AudioManager.Instance.PlayMenuClip(3);
-                if (Manager.matchSettings.SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/Lobby.tscn");
-                else
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/SelectScreen.tscn");
+                OpenNextScreen(key1Confirm ? 0 : key2Confirm ? 1 : joy1Confirm ? 2 : 3);
             }
+        }
+
+        private void OpenNextScreen(int confirmingDevice)
+        {
+            if (Manager.matchSettings.SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
+            {
+                Manager.matchSettings.OnlineLocalDevice = confirmingDevice;
+                LoadingScreenManager.Instance.LoadScene("res://Scenes/Lobby.tscn");
+            }
+            else
+                LoadingScreenManager.Instance.LoadScene("res://Scenes/SelectScreen.tscn");
         }
 
         public void _onButton_P1_Pressed()
@@ -253,10 +261,7 @@ namespace SakugaEngine.UI
             if (key2Confirm)
             {
                 AudioManager.Instance.PlayMenuClip(3);
-                if (Manager.matchSettings.SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/Lobby.tscn");
-                else
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/SelectScreen.tscn");
+                OpenNextScreen(1);
             }
             else
             {
@@ -276,10 +281,7 @@ namespace SakugaEngine.UI
             if (key2Confirm)
             {
                 AudioManager.Instance.PlayMenuClip(3);
-                if (Manager.matchSettings.SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/Lobby.tscn");
-                else
-                    LoadingScreenManager.Instance.LoadScene("res://Scenes/SelectScreen.tscn");
+                OpenNextScreen(1);
             }
             else
             {

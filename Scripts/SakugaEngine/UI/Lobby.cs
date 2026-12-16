@@ -138,6 +138,12 @@ namespace SakugaEngine.UI
                 return;
             }
 
+            if (match.OnlineLocalDevice < 0)
+            {
+                statusLabel.Text = "Go back and select a local input device";
+                return;
+            }
+
             if (!NetplayConfig.Configure(playerID, addressField.Text, roomField.Text, out string error))
             {
                 statusLabel.Text = error;

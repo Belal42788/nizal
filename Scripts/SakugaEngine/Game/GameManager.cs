@@ -644,12 +644,7 @@ namespace SakugaEngine.Game
 
         public byte[] GetLocalInput(int PlayerID, int InputSize)
         {
-            int playerInputDevice = 0;
-            if (PlayerID == 0) playerInputDevice = Match.P1SelectedDevice;
-            else if (PlayerID == 1) playerInputDevice = Match.P2SelectedDevice;
-            byte[] result = ReadInputs(playerInputDevice, InputSize);
-
-            return result;
+            return ReadInputs(Match.GetInputDevice(PlayerID), InputSize);
         }
     }
 }

@@ -128,7 +128,7 @@ namespace SakugaEngine.UI
 
         public override void _PhysicsProcess(double delta)
         {
-            int device = match.P1SelectedDevice >= 0 ? match.P1SelectedDevice : match.P2SelectedDevice;
+            int device = match.GetTouchInputDevice();
             if (device < 0) return; //CPU against CPU
 
             string newPrefix = GlobalFunctions.GetPlayerPrefix(device);

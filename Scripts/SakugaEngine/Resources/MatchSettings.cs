@@ -31,5 +31,25 @@ namespace SakugaEngine.Resources
         [Export] public int SpectatorCount;
 
         public GameModeSettings SelectedModeSettings => GameModes[SelectedMode];
+
+        //The device that confirmed Input Select is local. The lobby assigns the
+        //network seat afterwards, so neither player-selection slot identifies it.
+        public int OnlineLocalDevice { get; set; } = -1;
+
+        public int GetInputDevice(int playerId)
+        {
+            if (SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
+                return !IsSpectator && playerId == PlayerID ? OnlineLocalDevice : -1;
+
+            return playerId switch { 0 => P1SelectedDevice, 1 => P2SelectedDevice, _ => -1 };
+        }
+
+        public int GetTouchInputDevice()
+        {
+            if (SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
+                return GetInputDevice(PlayerID);
+
+            return P1SelectedDevice >= 0 ? P1SelectedDevice : P2SelectedDevice;
+        }
     }
 }
