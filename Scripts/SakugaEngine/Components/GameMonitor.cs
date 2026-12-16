@@ -148,11 +148,21 @@ namespace SakugaEngine
         private const int RoundEndMaxWait = 600;
         private int roundEndWait;
 
+        //GameManager feeds a zero word into the input history while the match is in ROUND_START or
+        //ROUND_END, so the first frame of real input afterwards changes the word from nothing to
+        //something. A button held through the round end therefore read as a fresh press, and the
+        //win card and the outro were skipped by a thumb that never moved. This waits for the
+        //buttons to come up before a press counts again.
+        private bool resumingFromHeldInput;
+
         public void Tick()
         {
             FadeController();
             DelayTimer.Run();
             Cards.Run();
+
+            if (MatchState == MatchState.ROUND_START || MatchState == MatchState.ROUND_END)
+                resumingFromHeldInput = true;
 
             foreach (SakugaActor fighter in _fighters)
             {
@@ -404,6 +414,19 @@ namespace SakugaEngine
 
         private bool AnyButtonPressed()
         {
+            if (resumingFromHeldInput)
+            {
+                bool stillHeld = false;
+                foreach (SakugaActor fighter in _fighters)
+                {
+                    if (fighter == null || fighter.Inputs == null) continue;
+                    if ((fighter.Inputs.InputHistory[fighter.Inputs.CurrentHistory].rawInput & PlayerInputs.ANY_BUTTON) != 0)
+                        stillHeld = true;
+                }
+                if (stillHeld) return false;
+                resumingFromHeldInput = false;
+            }
+
             foreach(SakugaActor fighter in _fighters)
             {
                 if (fighter.Inputs.WasPressed(fighter.Inputs.CurrentHistory, PlayerInputs.ANY_BUTTON))
