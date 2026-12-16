@@ -717,8 +717,11 @@ namespace SakugaEngine
         }
         public void ThrowEscape(SakugaActor target)
         {
-            if (!Hitstop.IsRunning()) return;
+            //The escape window is the throw itself, not the hitstop that opens it. Gating on
+            //hitstop meant a grabbed player could only escape during the freeze, and never during
+            //the throw that followed it, which reads as the tech not existing.
             if (HitstunType < HitstunType.GRABBED) return;
+            if (CurrentGrabbedNodeID < 0) return;
             if (Inputs.CheckMotionInputs(StanceManager.GetCurrentStance().ThrowEscapeInput, InputSide(InputSideCheck.SIDE_RELATIVE)))
             {
                 HitstunType = 0;
@@ -867,7 +870,33 @@ namespace SakugaEngine
         }
         public void ThrowDamage(SakugaActor target, AttackProfile profile, Vector2I contact)
         {
+            //A fighter being knocked down is not a throw target: the throw whiffs instead of
+            //picking them up off the floor.
+            bool targetDown = target.HitstunType == HitstunType.KNOCKDOWN || target.HitstunType == HitstunType.HARD_KNOCKDOWN;
+            //Blockstun is not the same thing as holding a guard. A throw still beats a plain held
+            //block, as the genre expects; what it cannot do is grab someone still caught in the
+            //stun of the attack they just blocked. The stance names both states, so the state the
+            //target is in says which one it is.
+            bool targetInBlockstun = false;
+            if (target.StateManager != null && target.StateManager.CurrentStateType() == StateType.BLOCKING &&
+                target.StanceManager != null)
+            {
+                BlockSettings[] blocks = target.StanceManager.GetCurrentStance().BlockReactions;
+                if (blocks != null)
+                {
+                    int current = target.StateManager.CurrentState;
+                    foreach (BlockSettings block in blocks)
+                    {
+                        if (block.StunState == current || block.GuardCrushState == current)
+                        {
+                            targetInBlockstun = true;
+                            break;
+                        }
+                    }
+                }
+            }
             bool isThrowAllowed = !target.ContainsFrameProperty(FrameProperties.THROW_IMMUNITY) && 
+                                    !targetDown && !targetInBlockstun &&
                                     ((target.Body.IsOnGround && profile.GroundThrow) || 
                                     (target.IsAirState() && profile.AirThrow) ||
                                     (profile.GroundThrow && profile.AirThrow));
