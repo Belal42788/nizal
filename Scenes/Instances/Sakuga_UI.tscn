@@ -1112,6 +1112,7 @@ scale = Vector2(1.5, 1.5)
 text = "Hit Combo"
 
 [node name="P1HitNotifications" type="VBoxContainer" parent="GameHUD_Background" unique_id=562175243 node_paths=PackedStringArray("Widgets", "Timer")]
+visible = false
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -1150,6 +1151,7 @@ visible = false
 layout_mode = 2
 
 [node name="P2HitNotifications" type="VBoxContainer" parent="GameHUD_Background" unique_id=726157540 node_paths=PackedStringArray("Widgets", "Timer")]
+visible = false
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
