@@ -16,7 +16,7 @@ namespace SakugaEngine.Game
         //Top centre, under the timer, clear of both thumbs
         private IEnumerable<TouchButton> PauseButtons(TouchSpace space)
         {
-            if (Monitor == null || Match.SelectedModeSettings.PauseMode == PauseMode.LOCK) yield break;
+            if (Monitor == null || !Match.AllowsPause) yield break;
             if (Monitor.MatchState != MatchState.ROUND_RUNNING) yield break;
 
             float size = 48 * space.Dp;

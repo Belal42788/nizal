@@ -32,6 +32,10 @@ namespace SakugaEngine.Resources
 
         public GameModeSettings SelectedModeSettings => GameModes[SelectedMode];
 
+        //Pause is local UI state, not part of the rollback simulation.
+        public bool AllowsPause => SelectedModeSettings.NetcodeMode != Global.NetcodeMode.ONLINE
+            && SelectedModeSettings.PauseMode != Global.PauseMode.LOCK;
+
         //The device that confirmed Input Select is local. The lobby assigns the
         //network seat afterwards, so neither player-selection slot identifies it.
         public int OnlineLocalDevice { get; set; } = -1;

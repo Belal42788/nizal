@@ -105,7 +105,7 @@ namespace SakugaEngine.Game
 
             if (SeedViewer.Visible) SeedViewer.Text = finalSeed.ToString();
             UpdateResultsView();
-            if (Input.IsActionJustPressed("pause") && Match.SelectedModeSettings.PauseMode != PauseMode.LOCK && Monitor.MatchState == MatchState.ROUND_RUNNING)
+            if (Input.IsActionJustPressed("pause") && Match.AllowsPause && Monitor.MatchState == MatchState.ROUND_RUNNING)
             {
                 CallDeferred("PauseControl", !paused);
             }
@@ -534,13 +534,13 @@ namespace SakugaEngine.Game
 
             if (paused) { CallDeferred("PauseControl", false); return; }
             if (Monitor.MatchState == MatchState.RESULTS) { CallDeferred("ReturnToMenu"); return; }
-            if (Match.SelectedModeSettings.PauseMode != PauseMode.LOCK && Monitor.MatchState == MatchState.ROUND_RUNNING)
+            if (Match.AllowsPause && Monitor.MatchState == MatchState.ROUND_RUNNING)
                 CallDeferred("PauseControl", true);
         }
 
         public void PauseControl(bool pause)
         {
-            if (Match.SelectedModeSettings.PauseMode == PauseMode.LOCK) return;
+            if (!Match.AllowsPause) return;
             if (Monitor.MatchState != MatchState.ROUND_RUNNING) return;
 
             paused = pause;

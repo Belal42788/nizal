@@ -80,6 +80,8 @@ namespace SakugaEngine.UI
 		public void GoTo()
         {
             Visible = true;
+            int pauseIndex = PauseModeOp.GetItemIndex((int)Manager.matchSettings.SelectedModeSettings.PauseMode);
+            PauseModeOp.Select(pauseIndex >= 0 ? pauseIndex : 0);
             firstButton.GrabFocus();
         }
 
@@ -99,6 +101,7 @@ namespace SakugaEngine.UI
 			Manager.matchSettings.TimeLimit = finalRoundTime;
 			Manager.matchSettings.RoundsToWin = RoundsOp.Selected + 1;
 			Manager.matchSettings.Difficulty = (BotDifficulty)BotDiffOp.GetSelectedId();
+			Manager.matchSettings.SelectedModeSettings.PauseMode = (PauseMode)PauseModeOp.GetSelectedId();
 			Manager.inputMenu.GoTo();
 		}
 
