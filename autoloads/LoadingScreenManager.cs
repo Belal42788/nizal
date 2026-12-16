@@ -14,6 +14,13 @@ public partial class LoadingScreenManager : Node
 
     private string currentLoadingScene;
 
+    //The match scene is in the loader's cache after the first match, so the second VS screen was
+    //told "loaded" on the same frame it was shown and never drawn. It gets a floor now: the screen
+    //stays up for this long whatever the loader says, so it shows before every match, not the first.
+    private const double MatchScreenMinSeconds = 1.6;
+    private ulong _matchScreenShownAt;
+    private bool _matchScreenActive;
+
     public override void _Ready()
     {
         Instance = this;
@@ -45,6 +52,9 @@ public partial class LoadingScreenManager : Node
             case ResourceLoader.ThreadLoadStatus.InvalidResource:
                 break;
             case ResourceLoader.ThreadLoadStatus.Loaded:
+                if (_matchScreenActive
+                    && (Time.GetTicksMsec() - _matchScreenShownAt) < MatchScreenMinSeconds * 1000.0)
+                    break;
                 SceneLoaded();
                 break;
         }
@@ -62,16 +72,21 @@ public partial class LoadingScreenManager : Node
         currentLoadingScene = nextScene;
         ResourceLoader.LoadThreadedRequest(currentLoadingScene);
         CallDeferred("MatchSceneSetup", player1Profile, player2Profile);
+        GD.Print($"LSCREEN LoadMatch t={Time.GetTicksMsec()} scene={nextScene}");
+        _matchScreenActive = true;
+        _matchScreenShownAt = Time.GetTicksMsec();
         LoadingScreenMatchStart.SetDeferred(Control.PropertyName.Visible, true);
     }
 
     public void SceneLoaded()
     {
         //ResourceLoader.LoadThreadedGet(currentLoadingScene).NativeInstance;
+        GD.Print($"LSCREEN SceneLoaded t={Time.GetTicksMsec()} held={(Time.GetTicksMsec() - _matchScreenShownAt)}ms");
         GetTree().ChangeSceneToFile(currentLoadingScene);
         GD.Print($"Scene {currentLoadingScene} loaded successfully!");
         LoadingScreenSimple.Visible = false;
         LoadingScreenMatchStart.Visible = false;
+        _matchScreenActive = false;
     }
 
     private void MatchSceneSetup(FighterProfile player1Profile, FighterProfile player2Profile)

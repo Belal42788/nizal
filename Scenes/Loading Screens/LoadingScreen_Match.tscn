@@ -1,8 +1,10 @@
 [gd_scene format=3 uid="uid://b1pcm06y24etn"]
 
 [ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/Bilal_Render.png" id="2_snl5s"]
+[ext_resource type="Script" path="res://Scripts/SakugaEngine/UI/VsScreenFit.cs" id="9_vsfit"]
 
 [node name="LoadingScreenMatch" type="Control" unique_id=481125358]
+script = ExtResource("9_vsfit")
 z_index = 100
 layout_mode = 3
 anchors_preset = 15
