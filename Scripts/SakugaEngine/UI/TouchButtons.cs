@@ -31,6 +31,7 @@ namespace SakugaEngine.UI
         private readonly Queue<string> queue = new();
         private string current;
         private int ticks;
+        private ulong pressFrame;
 
         public TouchButtons(Func<TouchSpace, IEnumerable<TouchButton>> buttons)
         {
@@ -79,6 +80,10 @@ namespace SakugaEngine.UI
             if (current != null)
             {
                 if (++ticks < HoldTicks) return;
+                //A tap has to outlive a rendered frame, not only two physics ticks. Below about
+                //30 fps both the press and the release landed between two frames, so the screen
+                //polled a button that was already up and the tap was dropped.
+                if (Engine.GetProcessFrames() <= pressFrame) return;
                 Input.ActionRelease(current);
                 current = null;
             }
@@ -86,6 +91,7 @@ namespace SakugaEngine.UI
             {
                 current = queue.Dequeue();
                 ticks = 0;
+                pressFrame = Engine.GetProcessFrames();
                 Input.ActionPress(current);
             }
 
