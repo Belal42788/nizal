@@ -14,6 +14,9 @@ namespace SakugaEngine.UI
         //Sizes in dp
         private const float PadSize = 132;
         private const float PadDeadZone = 18; //Leaves 48 dp for each direction
+        //A diagonal needs its smaller axis to be this much of the larger one, about 29 degrees
+        //off an axis. Shallow angles read as the axis alone, which is what a thumb means.
+        private const float DiagonalRatio = 0.55f;
 
         private const float ButtonSize = 52;
         private const float Gap = 10;
@@ -230,14 +233,27 @@ namespace SakugaEngine.UI
 
             if (padFingers.Contains(finger))
             {
-                //The two axes are read separately, so a corner gives a diagonal
-
                 Vector2 offset = position - padCenter;
                 float dead = PadDeadZone * dp;
-                if (offset.Y < -dead) state[0] = true;
-                if (offset.Y > dead) state[1] = true;
-                if (offset.X < -dead) state[2] = true;
-                if (offset.X > dead) state[3] = true;
+                float ax = Mathf.Abs(offset.X);
+                float ay = Mathf.Abs(offset.Y);
+                bool horizontal = ax > dead;
+                bool vertical = ay > dead;
+
+                //Reading the two axes on their own meant a thumb about 20 degrees off horizontal
+                //pressed a vertical direction as well, so walking jumped and holding back
+                //crouched. A direction only pairs with the other axis on a real diagonal: the
+                //smaller axis has to be at least DiagonalRatio of the larger one.
+                if (horizontal && vertical)
+                {
+                    if (ay < ax * DiagonalRatio) vertical = false;
+                    else if (ax < ay * DiagonalRatio) horizontal = false;
+                }
+
+                if (vertical && offset.Y < 0) state[0] = true;
+                if (vertical && offset.Y > 0) state[1] = true;
+                if (horizontal && offset.X < 0) state[2] = true;
+                if (horizontal && offset.X > 0) state[3] = true;
                 return;
             }
 
