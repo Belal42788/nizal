@@ -119,14 +119,15 @@ In this history, as commits on `nizal` above upstream `9498cab`:
 - Android export preset, package id, `net9.0`, ETC2, and the `.gitignore` change
 - the fight touch layer and its `GameManager` hook
 - touch in side and character select, and the touch pause button
+- the connection panel (`Scenes/Lobby.tscn`, `NetplayConfig`, `SakugaRollbackManager`), the CPU
+  `FACE_E` mapping, the Kaede AI resources under `Fighters/Kaede/AI`, and the move input
+  resources under `Fighters/Kaede/Inputs`
+- the online lobby path, the draw and overtime rule, the damage ladder and the meter work, the
+  crouch art, the move list screen, and the VS screen fixes
 - these docs
 
-Not in this history: batch 2 parts 1 and 2, which are the connection panel fix, the CPU `FACE_E`
-mapping, the Kaede AI resources and the new move input resources. They are applied and building in
-the separate build pipeline tree. The patches Claude produced are in `docs/patches/` but the copies
-taken from the chat rendering are truncated or carry wrong hunk counts, so they do not apply with
-`git apply` here. The authoritative copy of that work is the build pipeline tree, and it should be
-pushed over this branch rather than reapplied from those patch files.
+All of it is on this branch and builds. The patch files in `docs/patches/` are the earlier copies
+of the batch 2 work; the commits here supersede them, and they are kept only as a record.
 
 ## Where the Claude conversation stands
 
