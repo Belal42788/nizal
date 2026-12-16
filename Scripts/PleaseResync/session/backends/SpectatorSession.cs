@@ -168,6 +168,11 @@ namespace PleaseResync
             //A spectator never starts a match, so it has no configuration to agree on.
         }
 
+        public override void SendRematchTo(uint deviceId)
+        {
+            //A spectator never asks for a rematch; it follows the players.
+        }
+
         public override int State()
         {
             throw new System.NotImplementedException();

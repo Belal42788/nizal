@@ -109,11 +109,91 @@ namespace SakugaEngine.Game
             {
                 CallDeferred("PauseControl", !paused);
             }
-            // Return to menu for now
-            if (Monitor.MatchState == MatchState.RESULTS && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("ui_cancel")))
+            if (Monitor.MatchState == MatchState.RESULTS)
+                UpdateRematchResults();
+        }
+
+        //The results screen used to leave on any key. It now offers two choices, and a rematch is
+        //not started on one player's word: both players ask for it, and nothing reloads until both
+        //have. Offline there is nobody else to ask, so the single vote is the whole agreement.
+        private const ulong RematchWaitMsec = 10000;
+
+        private SakugaRollbackManager Rollback => GetNodeOrNull<SakugaRollbackManager>("../RollbackManager");
+        private bool OnlineMatch => Match != null && Match.SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE;
+        private bool rematchVoted;
+        private bool rematchStarted;
+        private ulong rematchVotedAt;
+        private Label rematchChoice;
+        private Label leaveChoice;
+        private Panel rematchChoicePlate;
+        private Panel leaveChoicePlate;
+
+        private void UpdateRematchResults()
+        {
+            if (rematchStarted) return;
+            Control screen = Monitor.ResultsScreen;
+            if (screen == null || !screen.Visible) return;
+            //A player still mashing at the end must not skip the results unseen, so the screen
+            //ignores input for the same moment the touch plates wait out.
+            if (resultsShownAt == 0 || Time.GetTicksMsec() - resultsShownAt < ResultsGuardMsec) return;
+
+            SakugaRollbackManager rollback = Rollback;
+            if (rematchVoted)
             {
-                CallDeferred("ReturnToMenu");
+                if (!OnlineMatch || (rollback != null && rollback.RemoteRematchVote))
+                {
+                    StartRematch();
+                    return;
+                }
+                if (rollback != null && rollback.PeerLeft) SetRematchChoiceText("LEFT");
+                else if (Time.GetTicksMsec() - rematchVotedAt > RematchWaitMsec) SetRematchChoiceText("WAITING");
+                return;
             }
+
+            if (Input.IsActionJustPressed("ui_accept")) VoteRematch();
+            else if (Input.IsActionJustPressed("ui_cancel")) CallDeferred("ReturnToMenu");
+        }
+
+        private void VoteRematch()
+        {
+            rematchVoted = true;
+            rematchVotedAt = Time.GetTicksMsec();
+            SakugaRollbackManager rollback = Rollback;
+            if (!OnlineMatch || rollback == null)
+            {
+                StartRematch();
+                return;
+            }
+            rollback.VoteRematch();
+            SetRematchChoiceText("WAITING");
+        }
+
+        //The same match again: same destination, same fighters, same rules. Loading the scene
+        //afresh is what keeps this match's socket and round state out of the next one.
+        private void StartRematch()
+        {
+            //One reload, not one per frame: a second request while the first is still loading
+            //restarts the load and the match never arrives.
+            if (rematchStarted) return;
+            rematchStarted = true;
+            string destination = GetTree().CurrentScene != null ? GetTree().CurrentScene.SceneFilePath : "";
+            if (string.IsNullOrEmpty(destination)) { ReturnToMenu(); return; }
+
+            FighterProfile p1 = Fighters != null && Fighters.Length > 0 && Fighters[0] != null ? Fighters[0].Data.Profile : null;
+            FighterProfile p2 = Fighters != null && Fighters.Length > 1 && Fighters[1] != null ? Fighters[1].Data.Profile : null;
+            if (p1 == null || p2 == null)
+            {
+                LoadingScreenManager.Instance.LoadScene(destination);
+                return;
+            }
+            LoadingScreenManager.Instance.LoadMatch(destination, p1, p2);
+        }
+
+        private void SetRematchChoiceText(string text)
+        {
+            if (rematchChoice == null || !IsInstanceValid(rematchChoice)) return;
+            if (rematchChoice.Text == text) return;
+            rematchChoice.Text = text;
         }
 
         //The results screen used to be fixed pixel offsets drawn over a live match, which is why
@@ -126,6 +206,8 @@ namespace SakugaEngine.Game
             bool up = Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible;
             if (up == resultsUp) return;
             resultsUp = up;
+            //The moment the results appear, so the same guard covers a keyboard and a tap.
+            if (up) resultsShownAt = Time.GetTicksMsec();
 
             if (healthHUD != null) healthHUD.Visible = !up;
             if (metersHUD != null) metersHUD.Visible = !up;
@@ -190,6 +272,57 @@ namespace SakugaEngine.Game
                 message.VerticalAlignment = VerticalAlignment.Center;
                 MenuSkin.LabelText(message, MenuSkin.Cream);
             }
+
+            //The winner's line moves up to make room for the two choices, so neither plate sits on
+            //the screen edge and the pair is centred on the same grid as everything else.
+            if (message != null)
+            {
+                Rect2 r = Grid(0, 292, 800, 20);
+                message.Position = r.Position;
+                message.Size = r.Size;
+            }
+            if (render != null)
+            {
+                Rect2 r = Grid(230, 178, 340, 108);
+                render.Position = r.Position;
+                render.Size = r.Size;
+            }
+
+            rematchChoice = LayoutResultChoice(screen, "RematchChoice", "REMATCH", 240, 318, 150, 36, Grid, out rematchChoicePlate);
+            leaveChoice = LayoutResultChoice(screen, "LeaveChoice", "LEAVE", 410, 318, 150, 36, Grid, out leaveChoicePlate);
+        }
+
+        //Two plates on the results screen, built where the banner already is: REMATCH asks for
+        //another match with the same rules, LEAVE goes back to the menu.
+        private static Label LayoutResultChoice(Control screen, string name, string text, float x, float y, float w, float h, System.Func<float, float, float, float, Rect2> grid, out Panel plate)
+        {
+            Label label = screen.GetNodeOrNull<Label>(name);
+            if (label == null)
+            {
+                plate = new Panel { Name = name + "Plate", MouseFilter = Control.MouseFilterEnum.Ignore };
+                label = new Label { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore };
+                label.HorizontalAlignment = HorizontalAlignment.Center;
+                label.VerticalAlignment = VerticalAlignment.Center;
+                screen.AddChild(plate);
+                screen.AddChild(label);
+            }
+            else
+            {
+                plate = screen.GetNodeOrNull<Panel>(name + "Plate");
+            }
+
+            Rect2 rect = grid(x, y, w, h);
+            label.Position = rect.Position;
+            label.Size = rect.Size;
+            label.Text = text;
+            MenuSkin.PlateText(label, MenuSkin.Cream);
+            if (plate != null)
+            {
+                plate.Position = rect.Position;
+                plate.Size = rect.Size;
+                plate.AddThemeStyleboxOverride("panel", MenuSkin.Plate(MenuSkin.Ink, name == "RematchChoice" ? MenuSkin.Gold : MenuSkin.Muted));
+            }
+            return label;
         }
 
         private static void LayoutResultBanner(Control banner, string nameNode, float scale)

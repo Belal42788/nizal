@@ -29,6 +29,20 @@ namespace PleaseResync
             session == null || session.IsOffline() ||
             (session.RemoteMatchFingerprint == session.LocalMatchFingerprint && session.RemoteAcknowledged);
         public string MatchGateText = "";
+
+        //Rematch: the game asks for another match with the same rules, and both players have to ask.
+        //Offline there is nobody else to ask, so a single vote is the whole agreement.
+        public bool LocalRematchVote => session != null && (session.IsOffline() || session.LocalRematchVote);
+        public bool RemoteRematchVote => session == null || session.IsOffline() || session.RemoteRematchVote;
+        public bool RematchAgreed => LocalRematchVote && RemoteRematchVote;
+        public bool PeerLeft => session != null && !session.IsOffline() && session.RemoteDisconnected;
+
+        public void VoteRematch()
+        {
+            if (session == null) return;
+            //Polling resends the vote until the other side's arrives, so setting the flag is the send.
+            session.LocalRematchVote = true;
+        }
         //Overridden by the game so a room can require a shared code.
         protected virtual string RoomKey => "ok";
         [Export] protected bool UseSeparateThread = false;

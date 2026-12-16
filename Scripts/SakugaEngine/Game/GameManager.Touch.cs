@@ -25,7 +25,9 @@ namespace SakugaEngine.Game
             yield return new(new Rect2(position, size, size), "II", new[] { "pause" });
         }
 
-        //The results screen leaves on ui_accept, so a tap presses that
+        //The results screen offers REMATCH and LEAVE, so a tap presses the action its plate stands
+        //for. There is no unlabelled target over the rest of the screen any more: a tap that missed
+        //a plate used to leave the match.
         private IEnumerable<TouchButton> ResultButtons(TouchSpace space)
         {
             if (Monitor == null || Monitor.MatchState != MatchState.RESULTS) yield break;
@@ -37,17 +39,14 @@ namespace SakugaEngine.Game
             }
             if (Time.GetTicksMsec() - resultsShownAt < ResultsGuardMsec) yield break;
 
-            //Inside the grid's fixed inner margin, like every other plate, so a rounded corner
-            //or the gesture strip cannot sit on top of it.
-            //The same plate the menus use for BACK and OK, so this one is not sized by its own luck.
-            Vector2 size = new Vector2(TouchButtons.PlateW, TouchButtons.PlateH) * space.Dp;
-            string[] accept = { "ui_accept" };
-            Vector2 corner = new Vector2(
-                space.Safe.End.X - (TouchButtons.Inset + TouchButtons.PlateW) * space.Dp,
-                space.Safe.End.Y - (TouchButtons.Inset + TouchButtons.PlateH) * space.Dp);
-            yield return new(new Rect2(corner, size), "OK", accept);
-            //The rest of the screen is an unlabelled target for the same action
-            yield return new(new Rect2(Vector2.Zero, GetViewport().GetVisibleRect().Size), null, accept);
+            //The plates are the ones LayoutResults draws on the 800x360 grid, so a tap lands on the
+            //words it belongs to instead of on a plate sized by its own luck.
+            float dp = space.Dp;
+            float left = UiScale.OffsetX + 240 * dp;
+            float top = 318 * dp;
+            Vector2 size = new Vector2(150, 36) * dp;
+            yield return new(new Rect2(new Vector2(left, top), size), null, new[] { "ui_accept" });
+            yield return new(new Rect2(new Vector2(left + 170 * dp, top), size), null, new[] { "ui_cancel" });
         }
     }
 }

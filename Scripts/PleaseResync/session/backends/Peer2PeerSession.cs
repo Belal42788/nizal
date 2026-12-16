@@ -20,6 +20,7 @@ namespace PleaseResync
         private Sync _sync;
         private bool _matchConfigSent;
         private uint _nextMatchConfigSend;
+        private uint _nextRematchSend;
         private Device _localDevice;
         private uint _numSpectators;
 
@@ -95,6 +96,19 @@ namespace PleaseResync
                 }
             }
 
+            //A rematch vote is resent until the other side's arrives: the send is unreliable, and
+            //the peer may have closed its socket the moment it saw ours.
+            if (LocalRematchVote && !RemoteRematchVote &&
+                PleaseResync.Platform.GetCurrentTimeMS() > _nextRematchSend)
+            {
+                _nextRematchSend = PleaseResync.Platform.GetCurrentTimeMS() + 300;
+                foreach (var device in _allDevices)
+                {
+                    if (device.Type != Device.DeviceType.Remote) continue;
+                    SendMessageTo(device.Id, new RematchMessage { Vote = true });
+                }
+            }
+
             if (!IsRunning())
             {
                 foreach (var device in _allDevices)
@@ -162,6 +176,11 @@ namespace PleaseResync
                 Description = LocalMatchDescription,
                 Receipt = receipt
             });
+        }
+
+        public override void SendRematchTo(uint deviceId)
+        {
+            SendMessageTo(deviceId, new RematchMessage { Vote = true });
         }
 
         internal protected override uint SendMessageTo(uint deviceId, DeviceMessage message)

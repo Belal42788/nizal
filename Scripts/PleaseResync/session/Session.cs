@@ -124,6 +124,26 @@ namespace PleaseResync
         //True once the peer has confirmed it received our fingerprint, not merely sent its own.
         public bool RemoteAcknowledged;
 
+        //Rematch: each side says it wants another match, and neither reloads until both have.
+        public bool LocalRematchVote;
+        public bool RemoteRematchVote;
+
+        //True when the other player has dropped. The side still sitting on the results screen then
+        //says so instead of waiting for a vote that cannot arrive.
+        public bool RemoteDisconnected
+        {
+            get
+            {
+                if (IsOffline()) return false;
+                foreach (Device device in AllDevices)
+                {
+                    if (device == null || device.Type != Device.DeviceType.Remote) continue;
+                    if (device.State == Device.DeviceState.Disconnected) return true;
+                }
+                return false;
+            }
+        }
+
         public void HandleMatchConfig(ulong fingerprint, string description, bool receipt, uint fromDevice)
         {
             if (fingerprint != 0)
@@ -136,6 +156,8 @@ namespace PleaseResync
         }
 
         public abstract void SendMatchConfigTo(uint deviceId, bool receipt);
+
+        public abstract void SendRematchTo(uint deviceId);
 
         public abstract int State();
     }

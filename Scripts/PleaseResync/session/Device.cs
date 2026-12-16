@@ -164,6 +164,9 @@ namespace PleaseResync
                 case MatchConfigMessage matchConfigMessage:
                     _session.HandleMatchConfig(matchConfigMessage.Fingerprint, matchConfigMessage.Description, matchConfigMessage.Receipt, Id);
                     break;
+                case RematchMessage rematchMessage:
+                    if (rematchMessage.Vote) _session.RemoteRematchVote = true;
+                    break;
                 case HealthCheckMessage healthCheckMessage:
                     Health.Add((healthCheckMessage.Frame, healthCheckMessage.Checksum));
                     break;

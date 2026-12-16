@@ -9,6 +9,7 @@ namespace PleaseResync
     [Union(4, typeof(HealthCheckMessage))]
     [Union(5, typeof(PingMessage))]
     [Union(6, typeof(MatchConfigMessage))]
+    [Union(7, typeof(RematchMessage))]
     [MessagePackObject]
     public abstract class DeviceMessage
     {
@@ -102,5 +103,16 @@ namespace PleaseResync
         public bool Receipt;
 
         public override string ToString() { return $"{typeof(MatchConfigMessage)}: {new { Fingerprint, Description, Receipt }}"; }
+    }
+
+    //A rematch has to be asked for by both players, so each side says so over the same link that
+    //agreed the match. Neither side reloads on its own vote.
+    [MessagePackObject]
+    public class RematchMessage : DeviceMessage
+    {
+        [Key(1)]
+        public bool Vote;
+
+        public override string ToString() { return $"{typeof(RematchMessage)}: {new { Vote }}"; }
     }
 }
