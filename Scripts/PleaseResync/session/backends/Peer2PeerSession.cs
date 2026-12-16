@@ -21,6 +21,7 @@ namespace PleaseResync
         private bool _matchConfigSent;
         private uint _nextMatchConfigSend;
         private uint _nextRematchSend;
+        private bool _rematchSent;
         private Device _localDevice;
         private uint _numSpectators;
 
@@ -98,10 +99,14 @@ namespace PleaseResync
 
             //A rematch vote is resent until the other side's arrives: the send is unreliable, and
             //the peer may have closed its socket the moment it saw ours.
-            if (LocalRematchVote && !RemoteRematchVote &&
+            //Send at least once after voting, then keep resending until the other side's vote
+            //arrives: a player who answers after seeing the other's vote would otherwise never
+            //send their own, and the first player would wait for an answer that was never asked for.
+            if (LocalRematchVote && (!_rematchSent || !RemoteRematchVote) &&
                 PleaseResync.Platform.GetCurrentTimeMS() > _nextRematchSend)
             {
                 _nextRematchSend = PleaseResync.Platform.GetCurrentTimeMS() + 300;
+                _rematchSent = true;
                 foreach (var device in _allDevices)
                 {
                     if (device.Type != Device.DeviceType.Remote) continue;
