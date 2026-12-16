@@ -669,6 +669,13 @@ namespace SakugaEngine.Game
             if (Monitor.MatchState == MatchState.RESULTS) { CallDeferred("ReturnToMenu"); return; }
             if (Match.AllowsPause && Monitor.MatchState == MatchState.ROUND_RUNNING)
                 CallDeferred("PauseControl", true);
+            else if (Monitor.MatchState != MatchState.ROUND_RUNNING)
+            {
+                //The countdown, round end, win card and outro ignored back completely, so on a
+                //phone the back gesture did nothing there and the game read as frozen. A locked
+                //match still ignores it while a round is live.
+                CallDeferred("ReturnToMenu");
+            }
         }
 
         public void PauseControl(bool pause)
