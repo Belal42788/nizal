@@ -13,7 +13,7 @@ namespace PleaseResync
         private Label PingInfo;
 
         private bool Spectating;
-        private bool Started;
+        private volatile bool Started;
         private bool Replay;
 
         public bool UseLAN = false;
@@ -89,8 +89,9 @@ namespace PleaseResync
 
             if (!UseSeparateThread) GameLoop();
             mutex.WaitOne();
-            sessionState.Render();
+            if (Started) sessionState?.Render();
             mutex.ReleaseMutex();
+            if (!Started) return;
 
             if (adapter is LiteNetLibSessionAdapter liteAdapter)
             {
@@ -106,8 +107,10 @@ namespace PleaseResync
             if (PingInfo != null) PingInfo.Text = PingText;
         }
 
-        void OnDestroy()
+        public override void _ExitTree()
         {
+            //A match owns its UDP socket. Release it when leaving for the lobby so the
+            //next match can bind the same role port without restarting the app.
             CloseGame();
         }
 
@@ -257,7 +260,7 @@ namespace PleaseResync
             {
                 threadStartTime = Platform.GetCurrentTimeMS();
                 mutex.WaitOne();
-                GameLoop();
+                if (Started) GameLoop();
                 mutex.ReleaseMutex();
                 threadEndTime = Platform.GetCurrentTimeMS();
                 int sleepTime = (int)((1 / 60f) * 1000);
@@ -380,12 +383,18 @@ namespace PleaseResync
 
         public void CloseGame()
         {
-            Spectating = false;
             Started = false;
+            //The optional worker must stop polling before its socket is closed. Replay may
+            //call CloseGame from within that worker, so never try to join the current thread.
+            Thread worker = GameThread;
+            if (worker != null && worker != Thread.CurrentThread) worker.Join();
+            GameThread = null;
+            Spectating = false;
             Replay = false;
             sessionState = null;
-            if (adapter != null) adapter.Close();
-            SimulationInfo.Text = "Disconnected";
+            Interlocked.Exchange(ref adapter, null)?.Close();
+            if (GodotObject.IsInstanceValid(SimulationInfo))
+                SimulationInfo.SetDeferred(Label.PropertyName.Text, "Disconnected");
         }
 
         private string InputConstructor(byte[] PlayerInputs)
