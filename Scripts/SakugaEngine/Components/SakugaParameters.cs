@@ -114,11 +114,18 @@ namespace SakugaEngine
             return finalDamage;
         }
 
-        public void ArmorDamage(int damage, int healthDamage)
+        public void ArmorDamage(int damage, int healthDamage, bool isKilingBlow)
         {
             SuperArmor.RemoveArmor(damage);
-            Health.RemoveHealth(healthDamage);
-            Health.SetRecoveryHealth(healthDamage);
+            //An armoured hit is still a hit, so it follows the same rule as TakeDamage: it cannot
+            //finish the fighter unless the attack is a killing blow. It used to take the health
+            //straight off, so armour could be knocked out by a hit that was never meant to kill.
+            int before = Health.CurrentValue;
+            if (!isKilingBlow && before - healthDamage <= 1)
+                Health.SetHealth(1);
+            else
+                Health.RemoveHealth(healthDamage);
+            Health.SetRecoveryHealth(before - Health.CurrentValue);
         }
 
         public FrameTimer GetTimer(int index)

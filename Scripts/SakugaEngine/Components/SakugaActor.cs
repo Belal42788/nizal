@@ -682,7 +682,7 @@ namespace SakugaEngine
                     profile.CurrentDamageScaling
                 );
 
-                Parameters.ArmorDamage(profile.CurrentArmorDamage, finalDamage / 2);
+                Parameters.ArmorDamage(profile.CurrentArmorDamage, finalDamage / 2, profile.KillingBlow);
             }
         }
         public void ThrowHit(SakugaActor target, AttackProfile profile, uint finalHitStop)
