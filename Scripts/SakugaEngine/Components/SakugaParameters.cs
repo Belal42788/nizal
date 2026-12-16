@@ -75,11 +75,14 @@ namespace SakugaEngine
             if (Tracker != null) Tracker.UpdateFrameData();
         }
 
-        public void Clear()
+        public void Clear(bool keepComboScaling = false)
         {
             if (Tracker != null) Tracker.Reset();
             if (Health != null) Health.UpdateLostHealth();
-            if (Prorations != null) Prorations.ResetProrations();
+            //The combo scaling belongs to the combo, not to this fighter's state: an attacker who
+            //lands, or who is knocked down, mid-combo used to reset the scaling and the rest of
+            //the combo landed at full damage.
+            if (Prorations != null && !keepComboScaling) Prorations.ResetProrations();
         }
 
         public void TakeDamage(int damage, int superGaugeGain, bool isKilingBlow)

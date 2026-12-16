@@ -260,9 +260,12 @@ namespace SakugaEngine.Collision
         public AttackProfile GetAttackProfile(int index = -1)
         {
             var State = _owner.StateManager.GetCurrentState();
-            if (index < 0) return null;
-            if (State.AnimationData.AttackProfiles == null || State.AnimationData.AttackProfiles.Length <= 0) return null;
-            return State.AnimationData.AttackProfiles[index];
+            if (State == null || index < 0) return null;
+            AttackProfile[] profiles = State.AnimationData != null ? State.AnimationData.AttackProfiles : null;
+            //The index comes out of the hitbox data, so it can point past the profiles a state
+            //actually has; only the lower bound was checked and the upper one threw in hit detection.
+            if (profiles == null || index >= profiles.Length) return null;
+            return profiles[index];
         }
     }
 }

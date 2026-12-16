@@ -69,14 +69,21 @@ namespace SakugaEngine
         public SakugaActor GetOpponent(int index) => GetMaster() != null ? GetMaster().GetOpponent(index) : _opponents[index];
         public void SetOpponents(SakugaActor[] opponents) { if (opponents != _opponents) _opponents = opponents; }
 
+        //A COMBAT state does not guarantee an active hitbox frame: CurrentHitbox is null between
+        //hitbox settings, and reading the animation stage through it threw in the middle of a hit.
+        private static bool HasHitboxFrame(SakugaActor actor) =>
+            actor != null && actor.Body != null && actor.Body.CurrentHitbox != null;
+
         public bool IsCounter(SakugaActor target)
 		{
+            if (!HasHitboxFrame(this) || !HasHitboxFrame(target)) return false;
 			return StateManager.CurrentStateType() == StateType.COMBAT && target.StateManager.CurrentStateType() == StateType.COMBAT &&
 				 	Body.CurrentHitbox.animationStage < AnimationStage.RECOVERY &&
                     target.Body.CurrentHitbox.animationStage < AnimationStage.RECOVERY;
 		} 
 		public bool IsPunishCounter(SakugaActor target)
         {
+            if (!HasHitboxFrame(this) || !HasHitboxFrame(target)) return false;
 			return StateManager.CurrentStateType() == StateType.COMBAT && target.StateManager.CurrentStateType() == StateType.COMBAT &&
 				 	Body.CurrentHitbox.animationStage < AnimationStage.RECOVERY &&
                     target.Body.CurrentHitbox.animationStage == AnimationStage.RECOVERY;
@@ -170,6 +177,18 @@ namespace SakugaEngine
         public bool OnHitstop() => CanHitstop() && Hitstop.IsRunning();
         public bool CanHitstun() => Hitstun != null;
         public bool OnHitstun() => CanHitstun() && Hitstun.IsRunning();
+
+        //True while the other fighter is still held by what this one is doing, which is when the
+        //combo scaling has to survive a change of state on this side.
+        private bool OpponentStillCaught()
+        {
+            if (GameManager.Instance == null) return false;
+            int other = NodeID == 0 ? 1 : 0;
+            if (other >= GameManager.Instance.Nodes.Count) return false;
+            if (!(GameManager.Instance.GetActor(other) is SakugaActor opponent)) return false;
+            if (opponent.StanceManager == null) return false;
+            return opponent.OnHitstun() || opponent.IsGrabbed();
+        }
         public bool CanKnockback() => Body != null && Knockback != null;
         public bool OnKnockback() => CanKnockback() && Knockback.IsRunning();
         public bool CanBounce() => Bounce != null;
@@ -272,7 +291,7 @@ namespace SakugaEngine
             {
                 if (CanHitstun()) Hitstun.Stop();
                 HitstunType = HitstunType.NONE;
-                if (Parameters != null) Parameters.Clear();
+                if (Parameters != null) Parameters.Clear(OpponentStillCaught());
             }
 
             if (Parameters != null) Parameters.Tick();
@@ -625,7 +644,10 @@ namespace SakugaEngine
         }
         public void GuardCrush(SakugaActor target, AttackProfile profile, int crushState)
         {
-            bool isGroundHit = !IsKO() && Body != null && IsGroundState() && !IsAirState();
+            //A crouching defender is on the ground: IsGroundState only answers true for the neutral
+            //stance, so a crouching guard crush used to take the air knockback and gravity and get
+            //launched as though it were airborne. Every other hit test asks !IsAirState().
+            bool isGroundHit = !IsKO() && Body != null && !IsAirState();
             var finalKnockbackTime = profile.CurrentBlockKnockbackDuration;
             var finalDamageKnockback = isGroundHit ? profile.GroundBlockKnockback : profile.AirBlockKnockback;
             var finalKnockbackGravity = isGroundHit ? 0 : GlobalVariables.DefaultGravity;

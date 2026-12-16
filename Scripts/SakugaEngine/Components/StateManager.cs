@@ -32,7 +32,10 @@ namespace SakugaEngine
             if (!GlobalFunctions.Assert(state < _owner.Data.States.Length, $"State at index {state} doesn't exist. State list is not long enough.")) return;
             if (!GlobalFunctions.Assert(GetState(state) != null, $"Null/Invalid state detected at index {state}!")) return;
 
-            GetCurrentState().RunOnExitEvents(ref _owner);
+            //GetCurrentState can answer null for a short or not-yet-loaded state list, and both of
+            //these used to be called without a check.
+            FighterState previous = GetCurrentState();
+            if (previous != null) previous.RunOnExitEvents(ref _owner);
             
             if (CurrentState != state)
             {
@@ -55,7 +58,8 @@ namespace SakugaEngine
             
             _owner.CancelConditions = CancelCondition.WHIFF_CANCEL | CancelCondition.KARA_CANCEL;
 
-            GetCurrentState().RunOnEnterEvents(ref _owner);
+            FighterState next = GetCurrentState();
+            if (next != null) next.RunOnEnterEvents(ref _owner);
         }
 
         public void RunState()

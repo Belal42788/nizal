@@ -203,6 +203,14 @@ namespace SakugaEngine.Game
 
         private void UpdateResultsView()
         {
+            //A rollback can put the match back before the results screen. The screen and the touch
+            //controls were only ever set on the way into RESULTS, so they have to be made to follow
+            //the state back out as well, or the results stay up over a live match.
+            if (Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible && Monitor.MatchState != MatchState.RESULTS)
+                Monitor.ResultsScreen.Visible = false;
+            if (touchControls != null)
+                touchControls.Visible = Monitor.MatchState != MatchState.RESULTS;
+
             bool up = Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible;
             if (up == resultsUp) return;
             resultsUp = up;

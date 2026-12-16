@@ -82,10 +82,15 @@ namespace SakugaEngine
 
         public int CalculateCompleteDamage(int damage, int attackValue, int defenseValue, ushort damageScalingLoss)
         {
-            var damageFactor = attackValue + (defenseValue - 100);
+            //Attack against defence is a ratio. It used to be a sum, attack + (defence - 100),
+            //which meant a defender with more than 100 defence took more damage than a softer one,
+            //and a low enough factor turned a hit into healing. At the data's own 100 and 100 both
+            //forms agree, so nothing that ships today changes number.
+            int damageFactor = defenseValue > 0 ? (attackValue * 100) / defenseValue : 0;
             var scaledDamage = (damage * CurrentDamageScaling) / 100;
             var finalDamage = (int)(scaledDamage * damageFactor / 100 * GlobalVariables.GlobalDamageScale);
-            if (finalDamage == 0) return finalDamage;
+            //A hit never heals, whatever the numbers say.
+            if (finalDamage <= 0) return 0;
 
             RemoveDamageScaling(damageScalingLoss);
             return finalDamage;
