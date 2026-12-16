@@ -14,6 +14,12 @@ namespace SakugaEngine.Collision
         public int BodyCount => bodies.Count;
         private uint CreatedBodies;
 
+        //Hits only land while the round is running. A hitbox or a projectile that connects after the
+        //round is decided used to take health during ROUND_END: the round then sat out the whole
+        //ten-second guard because the declared winner was no longer idle, and the winner played the
+        //victory pose flat on the floor. Bodies still move; only the hit resolution is held.
+        public bool HitsEnabled = true;
+
         private int MinSteps = 1;
         private int MaxSteps = 64;
         private int Steps;
@@ -107,6 +113,8 @@ namespace SakugaEngine.Collision
             //Setup for proximity blocking
             for (int i = 0; i < bodies.Count; i++)
                 bodies[i].ProximityBlocked = false;
+
+            if (!HitsEnabled) return;
 
             for (int i = 0; i < bodies.Count; i++)
             {

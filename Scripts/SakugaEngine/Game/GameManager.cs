@@ -422,6 +422,7 @@ namespace SakugaEngine.Game
             for (int i = 0; i < Nodes.Count; i++)
                 Nodes[i].Tick();
 
+            World.HitsEnabled = Monitor.MatchState == MatchState.ROUND_RUNNING;
             World.Simulate();
 
             if (Fighters[0].Body.FixedPosition.X < Fighters[1].Body.FixedPosition.X)
