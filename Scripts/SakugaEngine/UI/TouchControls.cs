@@ -22,7 +22,8 @@ namespace SakugaEngine.UI
         private const float Gap = 10;
         private const float Margin = 20;
 
-        //No super move in this game, so there is no special button: four attack buttons only.
+        //The super is a motion plus two of the attack buttons, so there is no button of its own:
+        //four attack buttons only.
         private static readonly string[] Actions =
             { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d" };
         private static readonly string[] Labels = { "LP", "RP", "LK", "RK" };

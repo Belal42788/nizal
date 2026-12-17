@@ -85,6 +85,12 @@ namespace SakugaEngine
             //Convert them into percentages instead... but a bit bigger for extra precision
             int p1HealthPercentage = _fighters[0].Parameters.Health.CurrentValue * 1000 / _fighters[0].Data.MaxHealth;
             int p2HealthPercentage = _fighters[1].Parameters.Health.CurrentValue * 1000 / _fighters[1].Data.MaxHealth;
+            //The winner is decided on the health bars themselves, not on those thousandths: the
+            //truncation put two fighters a hair apart on the same number, so a round someone was
+            //ahead in was called a draw. Cross-multiplied by the other's max health, so two
+            //fighters with different max health still compare as percentages and nothing rounds.
+            long p1HealthExact = (long)_fighters[0].Parameters.Health.CurrentValue * _fighters[1].Data.MaxHealth;
+            long p2HealthExact = (long)_fighters[1].Parameters.Health.CurrentValue * _fighters[0].Data.MaxHealth;
             
             if (_fighters[0].IsKO() && _fighters[1].IsKO())
             {
@@ -95,12 +101,12 @@ namespace SakugaEngine
                 RoundWinner = 1; // Player 2 wins: player 1 is out on their feet
             else if (_fighters[1].IsKO())
                 RoundWinner = 0; // Player 1 wins: player 2 is out on their feet
-            else if (p2HealthPercentage == p1HealthPercentage)
+            else if (p2HealthExact == p1HealthExact)
             {
                 RoundWinner = _fighters.Length; // Draw
                 GD.Print("Draw...");
             }
-            else if (p2HealthPercentage > p1HealthPercentage)
+            else if (p2HealthExact > p1HealthExact)
                 RoundWinner = 1; // Player 2 wins
 
             if (RoundWinner > -1 && RoundWinner < _fighters.Length)
@@ -284,8 +290,8 @@ namespace SakugaEngine
                 {
                     //Level on health at the bell: say so, then play on for ten seconds. Only if
                     //that overtime also ends level does the round go to the draw.
-                    int h1 = _fighters[0].Parameters.Health.CurrentValue * 1000 / _fighters[0].Data.MaxHealth;
-                    int h2 = _fighters[1].Parameters.Health.CurrentValue * 1000 / _fighters[1].Data.MaxHealth;
+                    long h1 = (long)_fighters[0].Parameters.Health.CurrentValue * _fighters[1].Data.MaxHealth;
+                    long h2 = (long)_fighters[1].Parameters.Health.CurrentValue * _fighters[0].Data.MaxHealth;
                     bool level = h1 == h2 && !_fighters[0].IsKO() && !_fighters[1].IsKO();
                     if (level && !overtimeGiven)
                     {

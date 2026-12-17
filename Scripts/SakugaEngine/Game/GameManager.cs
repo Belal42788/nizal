@@ -57,8 +57,9 @@ namespace SakugaEngine.Game
             Instance = this;
             healthHUD = (HealthHUD)FighterUI.GetNode("GameHUD_Background");
             metersHUD = (MetersHUD)FighterUI.GetNode("GameHUD_Foreground");
-            //There is no super move in this game, so the super gauge never comes on screen.
-            metersHUD.GetNode<Control>("Meters").Visible = false;
+            //The super exists, is wired and has a cost, so its meter is part of the match. It used
+            //to be hidden on the claim that this game had no super move.
+            metersHUD.GetNode<Control>("Meters").Visible = true;
             //A fresh match never starts with the debug hitbox view on.
             ShowHitboxes = false;
             SeedViewer = (Label)FighterUI.GetNode("Seed");
