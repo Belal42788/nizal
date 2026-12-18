@@ -1,10 +1,10 @@
 # Nizal: handoff for a new model
 
-Pinned state: `github.com/Belal42788/nizal`, branch `instinct/v7`, commit
-`23b83594520528ffa7bb16a745283b69d7ffb092` ("Proration, guard crush, hit checks and the results
-screen follow the rules", 16 December 2026). Everything below describes that commit, read from the
-branch itself. Where I could not check something at that commit, section 8 says so instead of
-guessing.
+Pinned state: `github.com/Belal42788/nizal`, branch `main`, commit
+`b78980bd056cf35042a14497a3d160ec91bc7d93` ("Show the super meter, and decide a time-out on the
+health bars", 17 December 2026). Everything below describes that commit, read from `main` itself.
+`main` is the only branch in the repository and it is the default. Where I could not check
+something at that commit, section 8 says so instead of guessing.
 
 ## 1. What the game is
 
@@ -39,7 +39,11 @@ The plan of record is `docs/design/nizal-brief-v5.txt` (milestone 1 scope, butto
 determinism test, what is out of scope). `docs/design/nizal-build-rules.md` holds the rules that
 change what gets built. `docs/claude/` archives outside-model answers and `docs/patches/` holds
 earlier patch copies that the commits have superseded; do not apply those patches. `README.md` at
-the branch root covers the toolchain, the export and the history, and is the fastest way in.
+the repository root covers the toolchain, the export and the history, and is the fastest way in, but
+parts of it are older than this tip: it calls the fight touch layer five buttons where the code has
+four, it still lists the results screen as leaving only from a keyboard, and its gap list still says
+batch 2 parts 1 and 2 are missing from the history while a later section of the same file says they
+are in it.
 
 ## 2. Build and run
 
@@ -123,7 +127,49 @@ default crouch fit was not applied to it.
 
 No art, stance, input, hit timing, damage, guard rule, pushbox or spacing changed in that commit.
 
-### What landed after those three
+### Between the v0.1.1 build and those fixes
+
+Seventeen commits sit between the v0.1.1 build and the fixes above, and the rest of this document
+does not describe them. Oldest first, each line read from the diff.
+
+- `98de525` Round end: a button still held when the round ends no longer reads as a fresh press, so
+  the win card and the outro play.
+- `9308bbd` Input: a two-button chord needs both buttons held together, not both pressed on the same
+  tick. Reset clears `CinematicState`.
+- `5203f96` Input select: a joined device card sits in the band above the arrows instead of on top
+  of them.
+- `a1d74f0` Crouch art: his crouch frames keep the full body width and are squashed on the Y axis
+  only. Before this the whole body was scaled down on both axes, which read as a smaller fighter
+  rather than a crouching one. Measured in the sprite, the opaque body is 198 px wide and 183 px
+  tall inside the 384 px frame, against 152 by 244 standing.
+- `8c3c8f6` Balance: the damage ladder lands on the moves (400, 650, 900, up to 1,000), combos scale
+  on a curve that takes nothing off the first hit, 5 off the second and the move's own step after
+  that, never below a 50 percent floor, and one global damage scale multiplies the result.
+- `d730ff5` Meter: a full bar costs 7,500 damage dealt or taken, at the same rate both ways, so the
+  fighter who is losing fills faster. The flat amount per hit it replaces never filled a bar inside
+  a round.
+- `7298d1e` Match settings: the 20 and 10 second timers are gone, leaving 99, 90, 60, 30 and
+  Unlimited.
+- `32fc2eb` Draw rule: a round level on health at the bell is not a draw yet. It gets ten more
+  seconds, and only if that overtime also ends level does the round go to the draw. A blocked hit
+  pays both fighters half a clean hit's meter.
+- `f88bf6f` Input select: the screen says how to join and how to leave.
+- `5e4d741` Main menu: Online mode is pressable again. Arcade and Replay stay disabled on purpose.
+- `088a9cb` HUD: the hit-notification line and its plate are hidden, so the widgets still update and
+  nothing draws.
+- `178ab13` Main menu: a Move list screen, one page, the normals across the top and the specials
+  below them.
+- `354a5ab` Move list: the names come from the move data instead of the animation, the right column
+  is the input a player presses, and the super line states its cost.
+- `467582f` README: the history section says what is actually on the branch.
+- `21bd600` Hits stop landing once the round is decided: hit resolution is held outside a running
+  round, so a hit that connected during the round end no longer takes health after the winner is
+  known. Bodies still move and animations still run.
+- `349d7fb` The super is wired to the command the move list names, 236 then B and C, in place of a
+  single Back with E, and its single hit is 2,500.
+- `2b53e91` The move list lists the real inputs, and Back leaves it.
+
+### The twelve commits after those fixes
 
 Twelve commits, oldest first. Each line is what the change does, read from the diff. Where I have a
 recorded proof I say so; where I do not, the change is verified as code only.
@@ -162,9 +208,21 @@ recorded proof I say so; where I do not, the change is verified as code only.
   the counter checks tolerate a missing hitbox frame, the state manager tolerates a null state, and
   the results screen and hidden stick follow the match state back out of RESULTS.
 
+Two commits came after those twelve. `996edaf` adds this document and nothing else. `b78980b` puts
+the super meter on screen, where a comment had been hiding it on the claim that the game had no
+super move, and it decides a time-out on exact health: the comparison used to cut both healths down
+to thousandths, so two fighters a hair apart on the same thousandth were called a draw. It now
+cross-multiplies each health by the other fighter's max health, which is exact and still compares
+them as percentages, in both the time-out and the ten-second overtime check.
+
+The results screen is touch-operable at this tip. `GameManager.Touch.cs` puts a tap target on each
+of the two plates the layout draws, REMATCH on `ui_accept` and LEAVE on `ui_cancel`, behind a one
+second guard so a player still mashing cannot skip it unseen. That closes the README's
+results-screen gap in the code; nobody has tapped it on a phone.
+
 One caveat on the rematch: the offline path is proven end to end, and the online vote is proven at
 the message level between two live instances, but the on-screen reload after both players vote in an
-online match had not been shown when I read the branch. Treat the online rematch as unproven.
+online match had not been shown at this commit. Treat the online rematch as unproven.
 
 ## 4. Traps
 
@@ -185,11 +243,13 @@ online match had not been shown when I read the branch. Treat the online rematch
    and corner badges stay on the intended side.
 6. Test from an exported pack, not the editor run. Bugs that do not reproduce in the editor do
    reproduce in the pack, which is what `tools/README.md` says and what the harnesses there assume.
-7. `main` is 80 commits behind `instinct/v7` and 0 ahead of it. It holds a squashed import of the
-   tree plus a merge of an older v7 state. Work on `instinct/v7` and do not merge `main` back.
-8. The version string in `export_presets.cfg` is `0.1.0` (code 1) at this commit, while the releases
-   are tagged v0.1.0, v0.1.1 and the pending v0.2.0. The app's own version will not match the
-   release, so never use it to tell what a build contains.
+7. There is one branch: `main`, and it is the default. The branches this work used to live on,
+   `instinct/v7` and `claude-review`, were deleted on 17 December 2026, and `main` now carries the
+   whole game history and every fix in section 3. Do not go looking for another branch, and do not
+   push to one. Work on `main`.
+8. The version string in `export_presets.cfg` is still `0.1.0` (code 1) at this commit, while the
+   releases are tagged v0.1.0, v0.1.1 and v0.2.0. The app's own version will not match the release,
+   so never use it to tell what a build contains.
 9. The match scene is `Scenes/TestScene.tscn`. The name is a leftover from the engine's sample
    project; it is the real match. The pause menu changes scene back to it, and the results path
    returns to whatever the mode's `ReturnToScene` names: Online to the lobby, Versus and Training to
@@ -209,10 +269,11 @@ online match had not been shown when I read the branch. Treat the online rematch
 14. A simulated tap needs a rendered frame, not only a physics tick: `TouchButtons` waits for
     `Engine.GetProcessFrames()` to advance before releasing. A harness that presses and releases
     inside one frame will see nothing, which is exactly the bug `7ebd3db` fixed for real thumbs.
-15. Two comments in the code still say there is no super move in this game, in `GameManager` above
-    the hidden meter and in `TouchControls` above the four-button list. Both are stale: the super
-    exists, is listed with a cost, and is reachable from the touch controls. Do not trust a comment
-    over the data.
+15. The super has no button of its own. It is 236 then B and C together, on a 10,000 gauge that a
+    full bar fills every 7,500 damage dealt or taken, and its single hit is 2,500. The touch layer
+    has the four attack buttons and no fifth, so a phone reaches the super by the motion. Two
+    comments used to claim this game had no super move, and the meter was hidden because of them;
+    both comments are corrected and the meter draws at this tip.
 
 ## 5. What is open, and whose decision it is
 
@@ -221,7 +282,8 @@ Three things wait on the owner, not on you. Do not settle them by guessing.
 - The in-match bar set. He wants the top bar and name plates, the health bar, the meter bar under
   it, and the bottom strip that shows when the fighters trade hits all redone, because he does not
   like how they look and they do not suit the palette. Three directions were drawn for him to
-  choose from and none has been chosen. Nothing on the branch restyles them yet.
+  choose from and none has been chosen. Nothing in the repository restyles them yet. The meter bar
+  under the health bar does draw at this tip; it was hidden until `b78980b`.
 - In-match type and numbers. These belong to the same redesign. The training stats visibly collide
   at 1560x720. No direction has been picked, so the earlier type work was deliberately not marked
   finished.
@@ -253,32 +315,35 @@ In the code those numbers live in `Scripts/SakugaEngine/Globals/GlobalVariables.
 
 ## 7. The builds
 
-The newest public build is release v0.1.1, published on 15 December 2026 at 23:56 UTC from commit
-`21e658886427e8d17073727b82f0ed55c9b2ebc7`, asset `nizal-21e6588.apk` at 116,798,132 bytes. A v0.1.0
-release from `3e8415fa` exists as well.
+The newest public build is release v0.2.0, published on 16 December 2026 at 14:43 UTC from tag
+`v0.2.0`, which points at commit `23b83594520528ffa7bb16a745283b69d7ffb092`. Its asset is
+`nizal-release-0.2.0.apk`, 114,952,966 bytes, and the release metadata gives it the digest
+`sha256:69aa842f4a5d14721a69c488aa5a3925afb17173ca6927495989a6249200ec98`. The release notes call it
+release-configured and signed with a debug key, so it is a build for testing and not something a
+store would accept, and say it installs over a previous build because the certificate is the same.
+Older releases are v0.1.1 from `21e6588` (`nizal-21e6588.apk`, 116,798,132 bytes) and v0.1.0 from
+`3e8415fa` (`nizal-3e8415f.apk`, 114,016,019 bytes).
 
-The branch is twelve commits past 21e6588, and every fix in section 3 is inside that span, so
-nothing on the branch is in a downloadable build. Do not treat v0.1.1 as evidence about the branch,
-and do not report any of these fixes as shipped on the strength of it.
+So v0.2.0 is the build of everything through `23b8359`: all twelve commits in section 3 and the
+seventeen before them are inside it. It does not contain the two commits after it, `996edaf` and
+`b78980b`, so the super meter that now draws and the exact-health time-out are in the source and in
+no downloadable build. Do not report those two as shipped.
 
-A v0.2.0 release at this tip is being published. It was not live when I checked at 15:02 EET on
-16 December, and when it is it will be at
-`github.com/Belal42788/nizal/releases/tag/v0.2.0`. Check that page rather than trusting this
-paragraph. The pending build is described as a release-configured export signed with a debug key,
-which makes it a build for testing and not a store build; I could not open it, so treat that
-description as reported rather than verified.
+A tag does not move when the branch does. Read the releases page rather than this paragraph; the
+figures above were taken from the release metadata on 17 December 2026.
 
 ## 8. What I could not verify
 
-- The v0.2.0 build itself. It was not published when I checked, so nothing in section 7 about its
-  contents is first hand.
+- What v0.2.0 does when it runs. I read its release metadata and the commit its tag points at; I did
+  not install it, launch it, or compare its asset against a build of my own.
 - The online rematch reload, as described at the end of section 3.
-- The three HUD design directions. I did not see them and nothing in the branch contains them; only
-  the fact that three were drawn and none chosen is on record.
-- Whether a touch-only player can dismiss the results screen at this commit. The README lists that
-  as an open gap, but its gap list predates the newest commits and I did not re-test it.
-- The balance document's own text. I could not open it. The numbers above come from the code and
-  from a summary of that document, which agree on the ladder, the health and the super.
+- The three HUD design directions. I did not see them and nothing in the repository contains them;
+  only the fact that three were drawn and none chosen is on record.
+- The results screen on a phone. The code puts a tap target on each plate; nobody has tapped it on a
+  device.
+- The balance document's own text. It is not in this repository and I could not open it. The numbers
+  above come from the code and from a summary of that document, which agree on the ladder, the
+  health and the super.
 - The overlap percentages at contact spacing, as noted in section 5.
 - Anything on Android hardware. The fixes in section 3 were proven on desktop, from an exported pack
-  and over loopback. None was proven on a phone.
+  and over loopback. None was proven on a phone, the two newest commits included.
