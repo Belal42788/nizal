@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="FighterProfile" format=3]
 
 [ext_resource type="Script" path="res://Scripts/SakugaEngine/Resources/FighterProfile.cs" id="1"]
-[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/guard.png" id="2"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites_Alt1/guard.png" id="2"]
 [ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/Bilal_Portrait_Alt1.png" id="3"]
 
-[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites/bilal_stand_select.png" id="4_idle"]
+[ext_resource type="Texture2D" path="res://Fighters/Bilal/Sprites_Alt1/bilal_stand_select.png" id="4_idle"]
 
 [resource]
 script = ExtResource("1")
