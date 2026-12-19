@@ -26,6 +26,10 @@ namespace SakugaEngine.UI
         //How fast the knob springs back to the middle, per second.
         private const float ReturnSpeed = 26;
 
+        //How far the thumb is from the middle, 1 to 15, for each device the stick drives. Zero
+        //means "not the stick", which the input reader treats as full speed.
+        private static readonly int[] Magnitudes = new int[4];
+
         private const float ButtonSize = 52;
         private const float Gap = 10;
         private const float Margin = 20;
@@ -54,6 +58,9 @@ namespace SakugaEngine.UI
         {
             match = matchSettings;
         }
+
+        public static int MagnitudeFor(int device) =>
+            device >= 0 && device < Magnitudes.Length ? Magnitudes[device] : 0;
 
         public override void _Ready()
         {
@@ -150,6 +157,9 @@ namespace SakugaEngine.UI
 
             int device = match.GetTouchInputDevice();
             if (device < 0) return; //CPU against CPU
+
+            //Written before the input is read, so this tick's walk speed comes from this tick's thumb.
+            if (device < Magnitudes.Length) Magnitudes[device] = StickMagnitude();
 
             string newPrefix = GlobalFunctions.GetPlayerPrefix(device);
             if (newPrefix != prefix)
@@ -253,6 +263,17 @@ namespace SakugaEngine.UI
             for (int i = 0; i < buttons.Length; i++)
                 if (buttons[i].Grow(Gap * dp / 2).HasPoint(position)) return true;
             return false;
+        }
+
+        //How far the thumb is from the middle, as 1 to 15, or 0 when the stick is not held. The
+        //dead zone already stops a direction being pressed, so anything above it walks.
+        private int StickMagnitude()
+        {
+            if (padFingers.Count == 0) return 0;
+            float travel = MaxTravel * dp;
+            if (travel <= 0f) return 0;
+            float ratio = PadOffset().Length() / travel;
+            return Mathf.Clamp(Mathf.RoundToInt(ratio * 15f), 1, 15);
         }
 
         //Offset of the held thumb from the base centre, kept inside the travel radius so the

@@ -19,8 +19,12 @@ namespace SakugaEngine.Global
         FACE_G = 1 << 10,
         FACE_H = 1 << 11,
 
-        //Free space
-        
+        //Bits 12 to 15 carry how far the thumb is from the middle of the touch stick, 1 to 15.
+        //Zero means full speed, which is what the keyboard, the CPU and every other input source
+        //leave there, so an input that knows nothing about the stick walks exactly as before.
+        WALK_MAGNITUDE = 0xF000,
+        WALK_MAGNITUDE_SHIFT = 12,
+
         MENU = 1 << 14,
         BACK = 1 << 15,
         ANY_DIRECTION = UP | DOWN | LEFT | RIGHT,

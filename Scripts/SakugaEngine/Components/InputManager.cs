@@ -182,6 +182,14 @@ namespace SakugaEngine
 
         public void InsertToHistory(PlayerInputs input)
         {
+            //The walk magnitude rides in the high bits of the same word, but it is not part of the
+            //input: it changes on every frame the thumb moves, and a change there must not read as
+            //a new press or reset how long a direction has been held. So it is taken out here and
+            //the history keeps the input bits alone.
+            int magnitude = ((int)input & (int)PlayerInputs.WALK_MAGNITUDE) >> (int)PlayerInputs.WALK_MAGNITUDE_SHIFT;
+            WalkScale = magnitude == 0 ? 1f : magnitude / 15f;
+            input = (PlayerInputs)((int)input & ~(int)PlayerInputs.WALK_MAGNITUDE);
+
             if (InputHistory[CurrentHistory].rawInput != input)
             {
                 CurrentHistory++;
@@ -195,6 +203,11 @@ namespace SakugaEngine
             ChargeBuffer();
         }
         
+        //How fast the fighter walks, 0 to 1, taken from the four bits the touch stick writes into
+        //the input word. A zero there is full speed, so the keyboard, the CPU and replays of either
+        //behave exactly as they did before the stick existed.
+        public float WalkScale { get; private set; } = 1f;
+
         public bool IsBeingPressed(int index, PlayerInputs input)
         {
             return (InputHistory[index].rawInput & input) != 0;

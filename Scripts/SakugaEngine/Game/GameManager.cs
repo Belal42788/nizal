@@ -761,6 +761,13 @@ namespace SakugaEngine.Game
             if (Input.IsActionPressed(prefix + "_face_h"))
                 input |= PlayerInputs.FACE_H;
 
+            //The touch stick writes how far the thumb is from the middle into the free bits, so the
+            //walk speed travels with the input and survives rollback and the network. A device the
+            //stick is not driving leaves them at zero, which reads as full speed.
+            int walkMagnitude = TouchControls.MagnitudeFor(id);
+            if (walkMagnitude > 0)
+                input |= (PlayerInputs)(walkMagnitude << (int)PlayerInputs.WALK_MAGNITUDE_SHIFT);
+
             /*if (Input.IsActionPressed(prefix + "_macro_ab"))
                 input |= Global.INPUT_FACE_A | Global.INPUT_FACE_B;
 

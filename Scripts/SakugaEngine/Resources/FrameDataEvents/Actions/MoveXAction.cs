@@ -10,6 +10,9 @@ namespace SakugaEngine.Resources
         [Export] private int Velocity;
         [Export] public bool UseInertia;
         [Export] public bool UseInput;
+        //Walking only: the speed follows how far the touch stick is from the middle. A keyboard,
+        //the CPU and every other input source leave the scale at full, so nothing else changes.
+        [Export] public bool UseWalkSpeed;
         public override void Execute(ref SakugaActor Actor)
         {
             if (Actor.Body == null) return;
@@ -24,6 +27,9 @@ namespace SakugaEngine.Resources
                     FinalValue = (int)Actor.Data.CustomConstants[FromConstants];
             }
                 
+
+            if (UseWalkSpeed && Actor.Inputs != null)
+                FinalValue = (int)(FinalValue * Actor.Inputs.WalkScale);
 
             if (UseInput && Actor.Inputs != null)
             {
