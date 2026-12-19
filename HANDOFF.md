@@ -1,10 +1,11 @@
 # Nizal: handoff for a new model
 
 Pinned state: `github.com/Belal42788/nizal`, branch `main`, commit
-`b78980bd056cf35042a14497a3d160ec91bc7d93` ("Show the super meter, and decide a time-out on the
-health bars", 17 December 2026). Everything below describes that commit, read from `main` itself.
-`main` is the only branch in the repository and it is the default. Where I could not check
-something at that commit, section 8 says so instead of guessing.
+`2914666676da1d2cf6e8cfd5fbf1290c7938b66d` ("The d-pad becomes a thumbstick that follows the
+thumb", 19 December 2026). Everything below describes that commit, read from `main` itself. `main`
+is the only branch in the repository and it is the default; the three release tags are the only
+other refs. Where I could not check something at that commit, section 8 says so instead of
+guessing.
 
 ## 1. What the game is
 
@@ -22,17 +23,28 @@ At this commit:
 - Project name Nizal, package id `com.bilalabdelnasser.nizal`, main scene `Scenes/MainMenu.tscn`,
   base viewport 1280x720 with canvas_items stretch, 60 fps cap. The Android export is arm64-v8a,
   landscape, immersive.
-- One selectable fighter: Bilal, in two palettes (Default and Alternative 1), listed in
-  `Roster.tres`.
+- One selectable fighter in the code: Bilal, in two palettes (Default and Alternative 1), listed in
+  `Roster.tres`. The roster Bilal settled on 19 December 2026 has six fighters, each with an
+  old-Islamic title and a weapon, and each one is Bilal or one of his friends. Only the fighter
+  already in the tree has art and data, so a normal match is still Bilal against Bilal. Section 9
+  covers how their frames are made.
+  - ناصر الدين بن بلال, Mamluk, shamshir (curved sword)
+  - أحمد حسام الدين باشا, Mughal, mace (gurz)
+  - عبد الرحمن عز العرب, Ottoman, spear
+  - مصطفى خان, Seljuk, axe (tabar)
+  - محمد خالد الفيومي, Fatimid, straight sword
+  - أسامة بن ناصر, Andalusian, round leather shield (daraqa) and a short straight sword
 - Three stages under `Stages/`: Cairo Street, Sakuga Default, AFF_Legacy.
 - Modes as data under `GameModes/`: Versus, Training, Online, Arcade, Replay, Debug.
 - Online play is an IP address and port on the same network, through the lobby in
   `Scenes/Lobby.tscn`. The brief's phase 2 (private rooms over Epic Online Services) is not built.
-- Touch: a d-pad plus four attack buttons in the fight, touch on side select and character select,
-  and a touch pause button. Five-button map: A left punch, B right punch, C left kick with forward+C
-  the charge, D right kick with forward+D the throw, E special. The touch layer has no E button, so
-  anything that needs E to H cannot be played on a phone; the super was moved onto a stick motion
-  plus two buttons instead.
+- Touch: a floating thumbstick plus four attack buttons in the fight, touch on side select and
+  character select, and a touch pause button. The stick is one base circle with a knob inside that
+  follows the thumb anywhere in the circle and springs back to the middle on release; its numbers
+  are in section 3 and the rule that keeps it under the thumb is trap 16. Five-button map: A left
+  punch, B right punch, C left kick with forward+C the charge, D right kick with forward+D the
+  throw, E special. The touch layer has no E button, so anything that needs E to H cannot be played
+  on a phone; the super was moved onto a stick motion plus two buttons instead.
 - The results screen offers REMATCH and LEAVE. A rematch needs both players to ask for it.
 
 The plan of record is `docs/design/nizal-brief-v5.txt` (milestone 1 scope, button map, CPU work, the
@@ -126,6 +138,39 @@ the fitted idle legs. Alternative 1 keeps its own crouch silhouette because it i
 default crouch fit was not applied to it.
 
 No art, stance, input, hit timing, damage, guard rule, pushbox or spacing changed in that commit.
+
+### The thumbstick replaces the d-pad
+
+`2914666` replaces the four direction dots with one floating stick: a base circle with a knob
+inside that follows the thumb anywhere in the circle and springs back to the middle on release. It
+presses the same eight actions as before, packed into the same per-frame ushort, so nothing
+downstream changed.
+
+Numbers, measured in the running game at 2340x1080 (a 1560x720 canvas, so one dp is 1.95 canvas px):
+
+- Base 132 dp across, knob 54 dp across. The knob's centre travels 39 dp, so its edge just reaches
+  the rim and it never leaves the well.
+- Dead zone: a 13 dp radius. Inside it the knob still moves under the thumb and nothing is pressed.
+- A push within about 29 degrees of an axis reads as that axis alone; between 29 and 61 degrees it
+  reads both, which keeps walking from pressing a jump.
+- On release the knob springs back at 26 per second, visually settled in about 150 ms, and every
+  direction releases on the same frame.
+- The base centres exactly on the thumb and may hang over the screen edge.
+
+Proof: a harness drove the real match scene with synthetic touches and read the actions the stick
+pressed. At rest inside the dead zone: nothing. Right: right only. Down: down only. An equal
+diagonal: both. A shallow 150x60 push: right only. A 40x10 push: right only. A 12 px push: nothing.
+Release: every action released within one tick. Two thumbs: right plus the LP button at once.
+Measured knob travel 75.8 canvas px, which is 38.9 dp against the 39 dp maximum.
+
+The bug it fixed is real and was measured: the old code clamped the base inside the play area, so a
+thumb landing near the left or bottom edge started with the stick already pushed the other way. A
+touch at x=12 read as an up press before the player moved. At the same point the new code centres
+the base at (12, 600) and presses nothing.
+
+Caveat: the touch layer presses the actions of the device confirmed at Input Select, so a harness
+that joins as keyboard 2 sees `k2_*` actions even when the stick is the thing pressing them. That
+is the game working as designed, not a broken stick.
 
 ### Between the v0.1.1 build and those fixes
 
@@ -274,10 +319,16 @@ online match had not been shown at this commit. Treat the online rematch as unpr
     has the four attack buttons and no fifth, so a phone reaches the super by the motion. Two
     comments used to claim this game had no super move, and the meter was hidden because of them;
     both comments are corrected and the meter draws at this tip.
+16. The stick's base must stay where the thumb landed, even over the screen edge. Clamping it
+    inside the play area was the bug `2914666` fixed: a thumb near an edge started with the stick
+    already deflected. Do not reintroduce a clamp to keep the whole circle on screen.
+17. The touch layer presses the actions of the device confirmed at Input Select, not always `k1_*`.
+    A harness that joins as keyboard 2 sees `k2_*` and looks like it does nothing if it reads
+    `k1_*`.
 
 ## 5. What is open, and whose decision it is
 
-Three things wait on the owner, not on you. Do not settle them by guessing.
+These wait on the owner, not on you. Do not settle them by guessing.
 
 - The in-match bar set. He wants the top bar and name plates, the health bar, the meter bar under
   it, and the bottom strip that shows when the fighters trade hits all redone, because he does not
@@ -296,6 +347,13 @@ Three things wait on the owner, not on you. Do not settle them by guessing.
   the game feels. Caveat: those percentages come from the agent that captured the frames and were
   not re-measured independently, and the frames measured separately were at 12,000 and 14,500 units,
   not at contact.
+- Whether the character frames go into this public repository. The frames are generated from photos
+  of Bilal's friends and the repository is public, so he has to decide whether their likenesses are
+  published with the code. Until he answers, no character art is committed; the stick, this
+  document and code changes are unaffected.
+- Whether walking speed follows the thumb. The engine takes eight digital directions and no
+  magnitude, so half and full deflection walk at the same speed. Speed that follows the stick is
+  possible but it is an engine change, and he has not chosen it.
 
 Adding a fighter to the roster is a roster decision too, not a code task.
 
@@ -332,6 +390,9 @@ no downloadable build. Do not report those two as shipped.
 A tag does not move when the branch does. Read the releases page rather than this paragraph; the
 figures above were taken from the release metadata on 17 December 2026.
 
+The thumbstick from `2914666` is in the source only. No downloadable build contains it: the newest
+release is still v0.2.0, which stops at `23b8359`.
+
 ## 8. What I could not verify
 
 - What v0.2.0 does when it runs. I read its release metadata and the commit its tag points at; I did
@@ -347,3 +408,37 @@ figures above were taken from the release metadata on 17 December 2026.
 - The overlap percentages at contact spacing, as noted in section 5.
 - Anything on Android hardware. The fixes in section 3 were proven on desktop, from an exported pack
   and over loopback. None was proven on a phone, the two newest commits included.
+- The thumbstick under a real thumb. It was driven with synthetic touches in the running game at
+  2340x1080 and read back through the actions it pressed, not held on a phone.
+- The character frames and the two render scripts. None of them are in this repository at this
+  commit, so this document could not read them; section 9 describes the pipeline from Bilal's
+  brief, not from the scripts themselves.
+
+## 9. Art: frames, the pilot gate, and the render harness
+
+This is the pipeline Bilal settled on 19 December 2026. No character frame it produces is in this
+repository, and neither are the two render scripts; this section describes them well enough to
+rebuild, and section 5 says why the art itself stays out until he decides.
+
+- **Frames face the opponent, in profile.** A match frame is drawn side-on, facing the opponent, so
+  one right-facing set per character is the whole set: the engine mirrors the sprite for the fighter
+  on the left. The front-facing pose is used only for the portrait, the select-screen still, the
+  intro and the win pose. Do not generate a second, left-facing set.
+- **One pilot gate before any full set.** Before a full pose set is generated, five generations of
+  the pose are made and Bilal looks at them. The full set runs only after he approves the direction.
+  Skipping the gate spends the day's image budget on a direction he will reject.
+- **The portrait cutter** cuts the portrait, the face plate the health bar and the select screen
+  use, out of the generated frame, so the portrait and the fight frames come from the same art.
+  Alternate palettes are recolours of the same frames: the fighter in the tree carries Default and
+  Alternative 1, and both palettes carry every correction made to a frame.
+- **The image budget is 210 images a day.** A full pose set runs to dozens of frames (62 remained
+  after the five-generation pilot at the last count), so one set takes more than one day, and the
+  order the poses are made in decides what exists when the budget runs out.
+- **The render harness is how a frame is checked without a phone.** It needs Godot 4.7.2 .NET and
+  the .NET 9 SDK, a scratch copy of the project, and a virtual display with software GL (Xvfb is
+  enough; the software rasterizer does the rendering). An autoload drives both fighters through a
+  beat list and saves a screenshot at each beat, so a pose is seen in the real match rather than as
+  a loose PNG. The scripts are called `setup_render.sh` and `render_pilot.sh`. They are not in this
+  repository at this commit and were not available when this section was written, so their beat
+  format has to be rebuilt from this description; `tools/README.md` and the harnesses beside it are
+  the working example of the same pattern in this tree.
