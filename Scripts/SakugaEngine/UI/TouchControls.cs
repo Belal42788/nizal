@@ -6,17 +6,25 @@ using SakugaEngine.Resources;
 namespace SakugaEngine.UI
 {
     /// <summary>
-    /// On-screen d-pad and five buttons. It only presses the same input actions the keyboard uses,
-    /// so GameManager.ReadInputs packs touch into the normal per-frame ushort.
+    /// On-screen stick and four attack buttons. The stick is a real thumbstick: one base circle
+    /// with a knob inside that follows the thumb anywhere in the circle and springs back to the
+    /// centre when released. It still only presses the same input actions the keyboard uses, so
+    /// GameManager.ReadInputs packs touch into the normal per-frame ushort.
     /// </summary>
     public partial class TouchControls : Control
     {
         //Sizes in dp
-        private const float PadSize = 132;
-        private const float PadDeadZone = 18; //Leaves 48 dp for each direction
+        private const float PadSize = 132;          //base diameter
+        private const float KnobRadius = 27;        //knob radius
+        //How far the knob's centre can leave the middle: its edge just reaches the base rim.
+        private const float MaxTravel = PadSize / 2 - KnobRadius;
+        //The knob moves freely inside this radius without asking the fighter to move.
+        private const float DeadZone = 13;
         //A diagonal needs its smaller axis to be this much of the larger one, about 29 degrees
         //off an axis. Shallow angles read as the axis alone, which is what a thumb means.
         private const float DiagonalRatio = 0.55f;
+        //How fast the knob springs back to the middle, per second.
+        private const float ReturnSpeed = 26;
 
         private const float ButtonSize = 52;
         private const float Gap = 10;
@@ -38,6 +46,7 @@ namespace SakugaEngine.UI
 
         private Vector2 padCenter;
         private Vector2 padRest;
+        private Vector2 knob; //knob offset from the centre, animated
         private float dp = 1;
         private string prefix = "";
 
@@ -70,7 +79,6 @@ namespace SakugaEngine.UI
 
         private void Layout()
         {
-
             //The same 800x360 grid the menus use: one unit of the design, so the controls are
             //the same size on every phone and in every capture of this build.
             dp = UiScale.Dp;
@@ -81,7 +89,11 @@ namespace SakugaEngine.UI
             float bottom = UiScale.GridHeight * dp - Margin * dp;
 
             padRest = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
-            if (padFingers.Count == 0) padCenter = padRest;
+            if (padFingers.Count == 0)
+            {
+                padCenter = padRest;
+                knob = Vector2.Zero;
+            }
 
             float size = ButtonSize * dp;
             float step = (ButtonSize + Gap) * dp;
@@ -98,18 +110,20 @@ namespace SakugaEngine.UI
         public override void _Input(InputEvent @event)
         {
             if (@event is InputEventScreenTouch touch)
-
             {
                 if (touch.Pressed)
                 {
                     Vector2 position = ToLocalPosition(touch.Position);
                     fingers[touch.Index] = position;
-                    //The stick floats: a thumb landing anywhere in the left half of the screen
-                    //puts the pad under it, so the player never has to find a fixed circle.
+                    //The stick floats: a thumb landing anywhere in the lower left puts the base
+                    //under it, so the player never has to find a fixed circle. The base centres
+                    //on the thumb and is allowed to hang over the screen edge; clamping it would
+                    //mean a thumb near the edge starts already deflected.
                     if (PadZone().HasPoint(position) && !OnAnyButton(position))
                     {
                         padFingers.Add(touch.Index);
-                        padCenter = ClampPad(position);
+                        padCenter = position;
+                        knob = Vector2.Zero;
                     }
                     Latch(touch.Index);
                 }
@@ -132,13 +146,14 @@ namespace SakugaEngine.UI
 
         public override void _PhysicsProcess(double delta)
         {
+            AnimateKnob((float)delta);
+
             int device = match.GetTouchInputDevice();
             if (device < 0) return; //CPU against CPU
 
             string newPrefix = GlobalFunctions.GetPlayerPrefix(device);
             if (newPrefix != prefix)
             {
-
                 ReleaseAll();
                 prefix = newPrefix;
             }
@@ -155,7 +170,22 @@ namespace SakugaEngine.UI
                 else Input.ActionRelease(prefix + "_" + Actions[i]);
                 pressed[i] = wanted[i];
             }
+        }
 
+        //The knob follows the thumb exactly while held and springs back to the middle on release.
+        private void AnimateKnob(float delta)
+        {
+            Vector2 target = Vector2.Zero;
+            if (padFingers.Count > 0) target = PadOffset();
+
+            if (knob.DistanceSquaredTo(target) < 0.01f)
+            {
+                knob = target;
+                return;
+            }
+
+            knob = knob.Lerp(target, 1f - Mathf.Exp(-ReturnSpeed * delta));
+            QueueRedraw();
         }
 
         public override void _Draw()
@@ -164,19 +194,33 @@ namespace SakugaEngine.UI
             int fontSize = (int)(19 * dp);
             //Dark fill reads over bright stages, bright fill when held, so the controls
             //stay legible against both the Cairo backdrop and dark menus.
-            Color idle = new Color(0f, 0f, 0f, 0.72f);
-            Color active = new Color(1f, 1f, 1f, 0.9f);
-            Color ring = new Color(1f, 1f, 1f, 0.9f);
+            Color idle = new Color(0f, 0f, 0f, 0.55f);
+            Color active = new Color(1f, 1f, 1f, 0.92f);
+            Color ring = new Color(1f, 1f, 1f, 0.75f);
 
             bool[] held = new bool[Actions.Length];
             foreach (int finger in fingers.Keys) Read(finger, held);
 
-            DrawCircle(padCenter, PadSize * dp / 2, idle);
-            DrawArc(padCenter, PadSize * dp / 2, 0, Mathf.Tau, 48, ring, 2 * dp);
-            Vector2[] directions = { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right };
-            for (int i = 0; i < directions.Length; i++)
-                DrawCircle(padCenter + directions[i] * 42 * dp, 12 * dp, held[i] ? active : idle);
+            //Base: a dark well with a bright rim and a faint gate ring at full travel.
+            float baseRadius = PadSize * dp / 2;
+            //A well, not a black disc: a soft dark centre under a brighter rim, so the stage
+            //still reads through it and the stick sits on the screen instead of punching a
+            //hole in it.
+            DrawCircle(padCenter, baseRadius, new Color(0f, 0f, 0f, 0.30f));
+            DrawCircle(padCenter, baseRadius * 0.94f, idle);
+            DrawArc(padCenter, baseRadius, 0, Mathf.Tau, 64, ring, 2.5f * dp);
+            DrawArc(padCenter, MaxTravel * dp, 0, Mathf.Tau, 64, new Color(1f, 1f, 1f, 0.14f), 1.5f * dp);
 
+            //Knob: one disc that sits wherever the thumb has pushed it.
+            Vector2 knobCenter = padCenter + knob * dp;
+            bool stickHeld = padFingers.Count > 0;
+            Color knobFill = stickHeld ? active : new Color(0.92f, 0.92f, 0.95f, 0.75f);
+            DrawCircle(knobCenter, KnobRadius * dp, new Color(0f, 0f, 0f, 0.35f));
+            DrawCircle(knobCenter, KnobRadius * dp - 1.5f * dp, knobFill);
+            DrawArc(knobCenter, KnobRadius * dp, 0, Mathf.Tau, 48, new Color(0f, 0f, 0f, 0.45f), 2 * dp);
+            //A small highlight keeps the knob reading as a raised cap rather than a flat disc.
+            DrawCircle(knobCenter - new Vector2(0.28f, 0.32f) * KnobRadius * dp, KnobRadius * dp * 0.32f,
+                new Color(1f, 1f, 1f, stickHeld ? 0.35f : 0.22f));
 
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -211,16 +255,18 @@ namespace SakugaEngine.UI
             return false;
         }
 
-        //Keep the whole pad on screen when a thumb lands near an edge.
-        private Vector2 ClampPad(Vector2 position)
+        //Offset of the held thumb from the base centre, kept inside the travel radius so the
+        //knob never leaves the well.
+        private Vector2 PadOffset()
         {
-            float half = PadSize * dp / 2;
-            float width = UiScale.GridWidth * dp;
-            float height = UiScale.GridHeight * dp;
-            float top = height * PadZoneTopFraction + half;
-            return new Vector2(
-                Mathf.Clamp(position.X, half, width - half),
-                Mathf.Clamp(position.Y, top, height - half));
+            foreach (int finger in padFingers)
+            {
+                Vector2 offset = fingers[finger] - padCenter;
+                float max = MaxTravel * dp;
+                if (offset.Length() > max) offset = offset.Normalized() * max;
+                return offset;
+            }
+            return Vector2.Zero;
         }
 
         private void Latch(int finger)
@@ -235,11 +281,15 @@ namespace SakugaEngine.UI
             if (padFingers.Contains(finger))
             {
                 Vector2 offset = position - padCenter;
-                float dead = PadDeadZone * dp;
+                float dead = DeadZone * dp;
+                //One radial dead zone: the stick says nothing until the thumb has left the
+                //middle, whichever way it went.
+                if (offset.Length() < dead) return;
+
                 float ax = Mathf.Abs(offset.X);
                 float ay = Mathf.Abs(offset.Y);
-                bool horizontal = ax > dead;
-                bool vertical = ay > dead;
+                bool horizontal = ax > 0;
+                bool vertical = ay > 0;
 
                 //Reading the two axes on their own meant a thumb about 20 degrees off horizontal
                 //pressed a vertical direction as well, so walking jumped and holding back
@@ -265,7 +315,6 @@ namespace SakugaEngine.UI
                 return;
             }
         }
-
 
         private void ReleaseAll()
         {
