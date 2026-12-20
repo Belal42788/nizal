@@ -5,7 +5,9 @@ Pinned state: `github.com/Belal42788/nizal`, branch `main`, commit
 thumb", 19 December 2026). Everything below describes that commit, read from `main` itself. `main`
 is the only branch in the repository and it is the default; the three release tags are the only
 other refs. Where I could not check something at that commit, section 8 says so instead of
-guessing.
+guessing. Four commits landed after it and are named where they matter: the character art
+(`be12c5e`), the alternate portraits (`f7015f6`), the alternate profile (`a5f4644`) and the walk
+speed (`fbb9d57`).
 
 ## 1. What the game is
 
@@ -347,13 +349,13 @@ These wait on the owner, not on you. Do not settle them by guessing.
   the game feels. Caveat: those percentages come from the agent that captured the frames and were
   not re-measured independently, and the frames measured separately were at 12,000 and 14,500 units,
   not at contact.
-- Whether the character frames go into this public repository. The frames are generated from photos
-  of Bilal's friends and the repository is public, so he has to decide whether their likenesses are
-  published with the code. Until he answers, no character art is committed; the stick, this
-  document and code changes are unaffected.
-- Whether walking speed follows the thumb. The engine takes eight digital directions and no
-  magnitude, so half and full deflection walk at the same speed. Speed that follows the stick is
-  possible but it is an engine change, and he has not chosen it.
+- Whether the character frames go into this public repository. Answered on 19 December: yes, he is
+  fine with it. The frame sets are `be12c5e`, the four alternate portraits `f7015f6` and the
+  alternate profile `a5f4644`.
+- Whether walking speed follows the thumb. Answered on 19 December: yes. The engine now carries the
+  stick's distance in the input word and the walk states scale by it, in `fbb9d57`. Its commit
+  message has the measured numbers: 16974 units a second at full deflection, 9240 at half, 7920 at a
+  third, 0 inside the dead zone, and 16974 on the keyboard, unchanged.
 
 Adding a fighter to the roster is a roster decision too, not a code task.
 
@@ -410,15 +412,37 @@ release is still v0.2.0, which stops at `23b8359`.
   and over loopback. None was proven on a phone, the two newest commits included.
 - The thumbstick under a real thumb. It was driven with synthetic touches in the running game at
   2340x1080 and read back through the actions it pressed, not held on a phone.
-- The character frames and the two render scripts. None of them are in this repository at this
-  commit, so this document could not read them; section 9 describes the pipeline from Bilal's
-  brief, not from the scripts themselves.
+- The two render scripts. The character frames are in this repository now (section 9), but the
+  scripts that produce them are not, so this document describes the pipeline from Bilal's brief and
+  from the art itself, never from the scripts.
 
 ## 9. Art: frames, the pilot gate, and the render harness
 
-This is the pipeline Bilal settled on 19 December 2026. No character frame it produces is in this
-repository, and neither are the two render scripts; this section describes them well enough to
-rebuild, and section 5 says why the art itself stays out until he decides.
+This is the pipeline Bilal settled on 19 December 2026. The frames it produces are in this
+repository from `be12c5e` on; the two render scripts are not, so this section describes them well
+enough to rebuild. Section 5 records that he approved the art going in.
+
+**How many frames a fighter is, before anything else.** A fighter is 73 frame textures plus
+`guard.png`: 74 files, and that is the whole set. Not 78, and not 200. The 78 in a fighter's scene
+file is a declaration count, 77 frame slots plus the guard render; four of those slots are declared
+and never referenced, so 73 frames are what exist and what the game reads. A new character must not
+be built beyond that count.
+
+- Frames per animation, adding to 73: idle 8, walk_forward 6, walk_back 6, crouch_enter 4,
+  crouching 3, crouch_exit 4, jump_neutral 4, falling 2, landing 3, punch 7, kick 8, hit_weak 3,
+  hit_strong 4, hit_down 3, hit_getup 3, blockstun 4, blocking 1.
+- The four declared slots that are never referenced and are not shipped: `blocking_01`,
+  `blocking_02`, `hit_down_03` and `hit_getup_00`. The getup poses run `hit_getup_01` to
+  `hit_getup_03`, and `hit_down` runs `hit_down_00` to `hit_down_02`. Bilal's own folder still holds
+  the four older files, which is why counting that folder gives 78; the game reads the same 73
+  frames either way.
+- Generating a set costs 62 image generations, because 11 of the 73 frames are derived rather than
+  generated. Five of the eleven are byte-identical copies of another frame in the same set
+  (`idle_06` = `idle_00`, `idle_07` = `idle_01`, `kick_07` = `idle_00`, `punch_06` = `idle_00`,
+  `jump_neutral_02` = `jump_neutral_01`); the other six come from the pipeline's own derive step,
+  which is outside this repository (section 8).
+
+The pipeline itself, in the order it matters:
 
 - **Frames face the opponent, in profile.** A match frame is drawn side-on, facing the opponent, so
   one right-facing set per character is the whole set: the engine mirrors the sprite for the fighter
