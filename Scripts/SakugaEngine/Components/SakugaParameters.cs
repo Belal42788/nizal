@@ -77,7 +77,11 @@ namespace SakugaEngine
 
         public void Clear(bool keepComboScaling = false)
         {
-            if (Tracker != null) Tracker.Reset();
+            //The counter belongs to the attacker now, and Clear runs on the attacker every tick
+            //their state is below BLOCKING, so resetting it here unconditionally zeroed the
+            //combo the tick after it landed. It only resets once the opponent is no longer
+            //caught, the same condition that already guarded the scaling.
+            if (Tracker != null && !keepComboScaling) Tracker.Reset();
             if (Health != null) Health.UpdateLostHealth();
             //The combo scaling belongs to the combo, not to this fighter's state: an attacker who
             //lands, or who is knocked down, mid-combo used to reset the scaling and the rest of

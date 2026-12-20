@@ -41,7 +41,12 @@ namespace SakugaEngine.UI
 		private void LayoutButtons()
 		{
 			Vector2 vp = GetViewportRect().Size;
-			VBoxContainer column = GetNodeOrNull<VBoxContainer>("ButtonColumn");
+			//After the first layout the column lives on the screen root, not under this menu,
+			//so a path lookup finds nothing and a fresh empty column replaced the real one:
+			//the second open showed no buttons. The cached reference is the column.
+			VBoxContainer column = buttonColumn != null && IsInstanceValid(buttonColumn)
+				? buttonColumn
+				: GetNodeOrNull<VBoxContainer>("ButtonColumn");
 			if (column == null)
 			{
 				HBoxContainer row = GetNodeOrNull<HBoxContainer>("HBoxContainer");
@@ -82,7 +87,11 @@ namespace SakugaEngine.UI
 			column.OffsetTop = centreY - total / 2f;
 			column.OffsetBottom = centreY + total / 2f;
 
-			Label title = GetNodeOrNull<Label>("Label");
+			//Same reparenting as the column: on the second open the title is no longer a
+			//child of this menu, and it stayed hidden because the lookup came back empty.
+			Label title = titleLabel != null && IsInstanceValid(titleLabel)
+				? titleLabel
+				: GetNodeOrNull<Label>("Label");
 			if (title != null)
 			{
 				if (screen != null && title.GetParent() != screen) title.Reparent(screen, false);

@@ -25,8 +25,10 @@ namespace SakugaEngine.Global
         WALK_MAGNITUDE = 0xF000,
         WALK_MAGNITUDE_SHIFT = 12,
 
-        MENU = 1 << 14,
-        BACK = 1 << 15,
+        //There are no spare bits in this word: MENU (1<<14) and BACK (1<<15) used to be
+        //declared here and overlapped the walk magnitude, so any future check of the raw
+        //word would have fired while the thumb was deflected. They had no consumers and
+        //are removed; a menu/back input needs a wider word, not these bits.
         ANY_DIRECTION = UP | DOWN | LEFT | RIGHT,
         ANY_BUTTON = FACE_A | FACE_B | FACE_C | FACE_D | FACE_E | FACE_F | FACE_G | FACE_H,
     }

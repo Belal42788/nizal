@@ -23,6 +23,7 @@ namespace SakugaEngine
         public bool canAdvance;
         public bool inputFinished = true;
         public bool blocking;
+        private HitType lastBlockIncoming;
         public bool teching;
         public HitType proximityHit;
 
@@ -227,7 +228,9 @@ namespace SakugaEngine
             }
             else if (TryBlock(out HitType incoming)) //And allow them to defend themselves if free
             {
-                if (!blocking)
+                //A new attack at a different height is a new decision: the latch used to hold
+                //for the whole string, so a low after a high was never re-rolled or re-guarded.
+                if (!blocking || incoming != lastBlockIncoming)
                 {
                     Reset();
                     int rnd = RNG.Next(0, 10);
@@ -236,8 +239,15 @@ namespace SakugaEngine
                         int blockStateMachine = incoming == HitType.LOW ? data.LowBlockAction : data.HighBlockAction;
                         currentCommandList = new int[] { blockStateMachine };
                     }
+                    else
+                    {
+                        //Failed roll: stand still. Reset() leaves action 0 in the list, which
+                        //is Move Forward, so a CPU that decided not to block walked into the hit.
+                        currentCommandList = new int[] { -1 };
+                    }
 
                     blocking = true;
+                    lastBlockIncoming = incoming;
                 }
                 tick = 0;
                 tickLimit = 1;
@@ -245,6 +255,9 @@ namespace SakugaEngine
                 inputTickLimit = 1;
                 return;
             }
+
+            //No incoming hitbox any more: the next attack gets a fresh block roll.
+            blocking = false;
 
             //If a command is still running, let it do its thing
             if ((currentCommand >= currentCommandList.Length || (currentCommand >= 0 && inputFinished && !canAdvance

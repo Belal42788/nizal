@@ -390,6 +390,10 @@ namespace SakugaEngine.Collision
                     //Hit trades
                     currentHit.p1.HitTrade(currentHit.p2 as SakugaActor, currentHit.p2Attack, currentHit.ContactPoint);
                     currentHit.p2.HitTrade(currentHit.p1 as SakugaActor, currentHit.p1Attack, currentHit.ContactPoint);
+                    //One clash effect for the trade, not one per HitTrade call.
+                    SakugaActor trader = currentHit.p1 as SakugaActor;
+                    if (currentHit.ContactPoint != Vector2I.Zero && trader.Pool != null)
+                        trader.Pool.SpawnVFX(GlobalVariables.DefaultHitVFX, currentHit.ContactPoint, trader.Body.PlayerSide, false);
                 }
                 else if (currentHit.p1HitType == 11 && currentHit.p2HitType == 11) {
                     //Hitboxes clash

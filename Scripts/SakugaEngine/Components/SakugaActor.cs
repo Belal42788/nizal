@@ -182,12 +182,22 @@ namespace SakugaEngine
         //combo scaling has to survive a change of state on this side.
         private bool OpponentStillCaught()
         {
-            if (GameManager.Instance == null) return false;
-            int other = NodeID == 0 ? 1 : 0;
-            if (other >= GameManager.Instance.Nodes.Count) return false;
-            if (!(GameManager.Instance.GetActor(other) is SakugaActor opponent)) return false;
+            //The other fighter is not NodeID 1: pooled spawnables take ids too, so the
+            //second fighter here is id 9 and GetActor(1) was some pool node that is never
+            //in hitstun. That alone kept this false and the combo reset every tick.
+            SakugaActor[] opponents = GetOpponents();
+            if (opponents == null || opponents.Length == 0) return false;
+            SakugaActor opponent = opponents[0];
+            if (opponent == null) return false;
             if (opponent.StanceManager == null) return false;
-            return opponent.OnHitstun() || opponent.IsGrabbed();
+            if (opponent.IsGrabbed()) return true;
+            //A knockdown or juggle can outlive the hitstun timer, so the state counts too.
+            //Blockstun does not: a blocked follow-up ends the combo.
+            if (opponent.StateManager != null &&
+                opponent.StateManager.CurrentStateType() == StateType.HIT_REACTION) return true;
+            return opponent.OnHitstun() &&
+                (opponent.StateManager == null ||
+                 opponent.StateManager.CurrentStateType() != StateType.BLOCKING);
         }
         public bool CanKnockback() => Body != null && Knockback != null;
         public bool OnKnockback() => CanKnockback() && Knockback.IsRunning();
@@ -901,17 +911,11 @@ namespace SakugaEngine
         {
             GameManager.Instance.PlayHitNotificationByIndex((int)playerID, 1);
             HitDamage(target, profile, true);
-            //Both sides traded a hit, so both confirm: hitstop, layer sorting, the hit flag, the
-            //VFX hookup and ON_HIT events run for each of them, as on a clean hit.
+            //HitTrade is called once on each fighter, so each side confirms only itself here.
+            //Confirming the target as well made every fighter confirm twice per trade: ON_HIT
+            //events, gauge and the hit flag all fired two times, once of them after the hit
+            //reaction had already started. The clash VFX is spawned once by PhysicsWorld.
             HitConfirm(target, 0, GlobalVariables.DefaultClashHitstop, -1, Vector2I.Zero);
-            target.HitConfirm(this, 0, GlobalVariables.DefaultClashHitstop, -1, Vector2I.Zero);
-            if (contact != Vector2I.Zero)
-            {
-                if (Pool != null)
-                    Pool.SpawnVFX(GlobalVariables.DefaultHitVFX, contact, Body.PlayerSide, false);
-                else if (GetMaster().Pool != null)
-                    GetMaster().Pool.SpawnVFX(GlobalVariables.DefaultHitVFX, contact, Body.PlayerSide, false);
-            }
         }
         public void ThrowDamage(SakugaActor target, AttackProfile profile, Vector2I contact)
         {

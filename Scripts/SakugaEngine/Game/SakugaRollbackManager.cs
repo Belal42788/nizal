@@ -5,6 +5,12 @@ namespace SakugaEngine.Game
 {
     public partial class SakugaRollbackManager : PleaseResyncManager
     {
+        //Bump whenever the input word or simulation rules change in a way an older build
+        //would misread. Version 2 is the analog walk magnitude in bits 12-15: a build from
+        //before it does not mask those bits, so meeting one online desyncs at the first
+        //partial thumb deflection instead of refusing the match.
+        private const int NetplayProtocolVersion = 2;
+
         [Export] private GameManager GameManager;
 
         //Mode, both characters, the stage and the round rules: if any of those differ between the
@@ -16,6 +22,7 @@ namespace SakugaEngine.Game
             get
             {
                 string material = string.Join("|",
+                    "nizal-netplay-v" + NetplayProtocolVersion,
                     GameManager.Match.SelectedModeSettings.ModeName,
                     GameManager.Match.TimeLimit.ToString(),
                     GameManager.Match.RoundsToWin.ToString(),
@@ -35,7 +42,7 @@ namespace SakugaEngine.Game
                 string p1 = GameManager.Match.P1SelectedCharacter == null ? "-" : GameManager.Match.P1SelectedCharacter.ResourcePath.GetFile();
                 string p2 = GameManager.Match.P2SelectedCharacter == null ? "-" : GameManager.Match.P2SelectedCharacter.ResourcePath.GetFile();
                 string stage = GameManager.Match.SelectedStage == null ? "-" : GameManager.Match.SelectedStage.ResourcePath.GetFile();
-                return $"{p1} vs {p2} on {stage}";
+                return $"{p1} vs {p2} on {stage} (netplay v{NetplayProtocolVersion})";
             }
         }
 

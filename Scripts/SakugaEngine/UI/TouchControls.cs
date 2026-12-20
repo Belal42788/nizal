@@ -116,6 +116,11 @@ namespace SakugaEngine.UI
 
         public override void _Input(InputEvent @event)
         {
+            //Hidden means the pause or results screen owns the touches. Without this guard
+            //the overlay kept latching fight actions under those screens and they landed
+            //on resume.
+            if (!Visible) return;
+
             if (@event is InputEventScreenTouch touch)
             {
                 if (touch.Pressed)
@@ -153,6 +158,17 @@ namespace SakugaEngine.UI
 
         public override void _PhysicsProcess(double delta)
         {
+            if (!Visible)
+            {
+                //Let go of anything held when the overlay was hidden, and stop reporting a
+                //stick magnitude nobody is holding.
+                if (fingers.Count > 0 || padFingers.Count > 0) ReleaseAll();
+                int hiddenDevice = match.GetTouchInputDevice();
+                if (hiddenDevice >= 0 && hiddenDevice < Magnitudes.Length)
+                    Magnitudes[hiddenDevice] = 0;
+                return;
+            }
+
             AnimateKnob((float)delta);
 
             int device = match.GetTouchInputDevice();
