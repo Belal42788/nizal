@@ -236,6 +236,15 @@ namespace SakugaEngine.Game
             //the state back out as well, or the results stay up over a live match.
             if (Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible && Monitor.MatchState != MatchState.RESULTS)
                 Monitor.ResultsScreen.Visible = false;
+            //Pause and the results cannot both own the screen. The pause menu is closed and the
+            //pause cleared whenever the match is not in a live round, so no ordering of pause,
+            //round end and results can leave the plate sitting on top of the results.
+            if (paused && Monitor.MatchState != MatchState.ROUND_RUNNING)
+            {
+                paused = false;
+                if (PauseScreen != null) PauseScreen.CallPauseMenu(false);
+            }
+
             //One visibility path for the overlay: it is hidden over the results and while the match
             //is paused, and shown again the moment neither applies.
             if (touchControls != null)
@@ -726,7 +735,9 @@ namespace SakugaEngine.Game
         public void PauseControl(bool pause)
         {
             if (!Match.AllowsPause) return;
-            if (Monitor.MatchState != MatchState.ROUND_RUNNING) return;
+            //Only pausing needs a live round. Resuming used to be gated the same way, so a round
+            //that ended between the two calls left the pause menu open for good.
+            if (pause && Monitor.MatchState != MatchState.ROUND_RUNNING) return;
 
             paused = pause;
             PauseScreen.CallPauseMenu(paused);
