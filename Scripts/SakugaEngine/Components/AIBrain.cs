@@ -114,11 +114,55 @@ namespace SakugaEngine
             inputFinished = true;
         }
 
+        //Reactive blocking. The AI used to block only when a PROXIMITY_BLOCK hitbox touched it, and
+        //no fighter in this project ships one, so it never blocked at all. An opponent with a live
+        //hitbox inside the AI's near range is the signal the proximity box stood in for.
+        private bool TryBlock(out HitType incoming)
+        {
+            incoming = HitType.MEDIUM;
+            if (_owner.Body.ProximityBlocked)
+            {
+                incoming = proximityHit;
+                return true;
+            }
+
+            SakugaActor opponent = _owner.GetOpponent(0);
+            if (opponent == null || opponent.Body == null) return false;
+            if (opponent.Body.CurrentHitbox == null || opponent.Body.CurrentHitbox.HitboxData == null) return false;
+            if (!TryIncomingHitType(opponent, out incoming)) return false;
+
+            Vector2I distance = GlobalFunctions.Distance(_owner.Body.FixedPosition, opponent.Body.FixedPosition);
+            return distance.X <= currentBehavior.NearActions.HorizontalDistance;
+        }
+
+        //The type of the hitbox the opponent is holding out, so the AI can pick the high or low
+        //guard instead of always standing.
+        private static bool TryIncomingHitType(SakugaActor opponent, out HitType type)
+        {
+            type = HitType.MEDIUM;
+            HitboxElement[] boxes = opponent.Body.CurrentHitbox.HitboxData.Hitboxes;
+            if (boxes == null) return false;
+
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                if (boxes[i].HitboxType != HitboxType.HITBOX) continue;
+                AttackProfile profile = opponent.Body.GetAttackProfile(boxes[i].SelectedAttackProfile);
+                if (profile == null) continue;
+                type = profile.HitType;
+                return true;
+            }
+            return false;
+        }
+
         public void SelectCommand()
         {
             //Ignore AI behavior if the round ended
             if (_owner.IsKO()) return;
             if (_owner.GetOpponent(0).IsKO()) return;
+
+            //The hit reaction is the only state that keeps a command of its own; once it is over,
+            //the tech decision it made is spent and the next decision is free again.
+            if (teching && _owner.StateManager.CurrentStateType() != StateType.HIT_REACTION) teching = false;
 
             //if ((currentCommand > 0 || currentInputIndex > 0 && !canAdvance) && _owner.StateMachine.CurrentMove < 0)
             //{ Reset(); }
@@ -173,12 +217,15 @@ namespace SakugaEngine
                         return;
                     }
                 }
-                if (_owner.StateManager.CurrentStateType() > StateType.COMBAT) Reset();
+                //A tech or recovery chosen during the hit reaction has to survive the frames
+                //after it: Reset() replaces the list with a one-element list of action 0, so the
+                //AI used to input "forward" instead of the recovery it had picked.
+                if (_owner.StateManager.CurrentStateType() > StateType.COMBAT && !teching) Reset();
 
                 tick = 0;
                 return;
             }
-            else if (_owner.Body.ProximityBlocked) //And allow them to defend themselves if free
+            else if (TryBlock(out HitType incoming)) //And allow them to defend themselves if free
             {
                 if (!blocking)
                 {
@@ -186,7 +233,7 @@ namespace SakugaEngine
                     int rnd = RNG.Next(0, 10);
                     if (rnd < currentBehavior.BlockingRate)
                     {
-                        int blockStateMachine = proximityHit == HitType.LOW ? data.LowBlockAction : data.HighBlockAction;
+                        int blockStateMachine = incoming == HitType.LOW ? data.LowBlockAction : data.HighBlockAction;
                         currentCommandList = new int[] { blockStateMachine };
                     }
 
@@ -437,6 +484,14 @@ namespace SakugaEngine
 
             if ((input.Buttons & ButtonInputs.FACE_E) > 0)
                 result |= PlayerInputs.FACE_E;
+            //F, G and H are real buttons on the input map; the AI dropped them, so a move bound to
+            //one could never be played by the CPU.
+            if ((input.Buttons & ButtonInputs.FACE_F) > 0)
+                result |= PlayerInputs.FACE_F;
+            if ((input.Buttons & ButtonInputs.FACE_G) > 0)
+                result |= PlayerInputs.FACE_G;
+            if ((input.Buttons & ButtonInputs.FACE_H) > 0)
+                result |= PlayerInputs.FACE_H;
             return result;
         }
     }

@@ -554,6 +554,9 @@ namespace SakugaEngine.GameState
         [Key(2)] public short hCharge;
         [Key(3)] public short vCharge;
         [Key(4)] public int CurrentHistory;
+        //The walk scale changes every frame the thumb moves, so a replayed frame has to read the
+        //same value it read the first time.
+        [Key(5)] public float WalkScale;
 
         public void GetStateData(ref InputManager reference)
         {
@@ -569,6 +572,7 @@ namespace SakugaEngine.GameState
             hCharge = reference.hCharge;
             vCharge = reference.vCharge;
             CurrentHistory = reference.CurrentHistory;
+            WalkScale = reference.WalkScale;
         }
 
         public void SetStateData(ref InputManager reference)
@@ -583,6 +587,7 @@ namespace SakugaEngine.GameState
             reference.hCharge = hCharge;
             reference.vCharge = vCharge;
             reference.CurrentHistory = CurrentHistory;
+            reference.WalkScale = WalkScale;
         }
     }
 

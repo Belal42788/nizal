@@ -299,13 +299,13 @@ namespace SakugaEngine.Collision
                         {
                             if (!bodyA.CanHitBody(bodyB)) return;
 
-                            bodyB.Parent.ProximityBlock();
+                            bodyB.Parent.ProximityBlock(profileA != null ? profileA.HitType : HitType.MEDIUM);
                         }
                         else if (otType == HitboxType.PROXIMITY_BLOCK && myType == HitboxType.HURTBOX)
                         {
                             if (!bodyB.CanHitBody(bodyA)) return;
 
-                            bodyA.Parent.ProximityBlock();
+                            bodyA.Parent.ProximityBlock(profileB != null ? profileB.HitType : HitType.MEDIUM);
                         }
 
 						//Throws

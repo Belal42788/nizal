@@ -16,6 +16,11 @@ namespace SakugaEngine.UI
             //at whatever size the scene happened to carry. They take the game's plate type now.
             foreach (Node node in FindChildren("", "Button", true, false))
                 if (node is Button button) MenuSkin.PlateText(button, MenuSkin.Cream);
+
+            //Replay mode sets a mode and starts nothing: the button did nothing a player could see,
+            //and a dead button reads as a broken menu. It comes back when replays exist.
+            Button replay = GetNodeOrNull<Button>("VBoxContainer/Button_Replay");
+            if (replay != null) replay.Visible = false;
             firstButton.GrabFocus();
 
             AudioManager.Instance.PlayAnnouncerClip(0);

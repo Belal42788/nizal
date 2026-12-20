@@ -191,11 +191,13 @@ namespace SakugaEngine.UI
             P1Rounds.ShowRounds(monitor.VictoryCounter[0]);
             P2Rounds.ShowRounds(monitor.VictoryCounter[1]);
 
-            P1Combo.Visible = fighters[1].Parameters.Tracker.HitCombo > 0;
-            P2Combo.Visible = fighters[0].Parameters.Tracker.HitCombo > 0;
+            //The combo count lives on the attacker's tracker now; the stun bar still reads the
+            //fighter who is being comboed, so the plate reads exactly as it did.
+            P1Combo.Visible = fighters[0].Parameters.Tracker.HitCombo > 0;
+            P2Combo.Visible = fighters[1].Parameters.Tracker.HitCombo > 0;
 
-            P1Combo.UpdateCounter((int)fighters[1].Hitstun.TimeLeft, fighters[1].Parameters.Tracker);
-            P2Combo.UpdateCounter((int)fighters[0].Hitstun.TimeLeft, fighters[0].Parameters.Tracker);
+            P1Combo.UpdateCounter((int)fighters[1].Hitstun.TimeLeft, fighters[0].Parameters.Tracker);
+            P2Combo.UpdateCounter((int)fighters[0].Hitstun.TimeLeft, fighters[1].Parameters.Tracker);
 
             UpdateDebug(fighters);
         }

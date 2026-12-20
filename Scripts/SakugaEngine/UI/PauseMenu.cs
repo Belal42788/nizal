@@ -24,6 +24,13 @@ namespace SakugaEngine.UI
 			if (title != null) title.Visible = false;
 		}
 
+		//The screen the menu was laid out for can change under it, so a resize asks for the same
+		//layout again rather than leaving the plates where the old screen put them.
+		public void Relayout()
+		{
+			if (Visible) LayoutButtons();
+		}
+
 		//Four buttons, four plates, one column, sized from the screen rather than from this small
 		//menu box. They used to sit in a row of 150-unit cells, so the longer labels ran into each
 		//other and only the focused one was drawn as a plate.

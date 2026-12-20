@@ -296,7 +296,8 @@ namespace SakugaEngine
                     if (level && !overtimeGiven)
                     {
                         overtimeGiven = true;
-                        ClockLimit = OvertimeSeconds;
+                        //Only the clock: the configured round length stays where it is, or every
+                        //round after an overtime round would run ten seconds.
                         Clock = OvertimeSeconds * GlobalVariables.TicksPerSecond;
                         GD.Print("Draw - overtime, ten more seconds");
                         Cards.PlayKnockoutAnimation(-1, 3);

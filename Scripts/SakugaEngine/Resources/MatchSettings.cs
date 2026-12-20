@@ -53,7 +53,19 @@ namespace SakugaEngine.Resources
             if (SelectedModeSettings.NetcodeMode == Global.NetcodeMode.ONLINE)
                 return GetInputDevice(PlayerID);
 
+            //The overlay is the touch player's controller, and a touch player is one of the two
+            //keyboard seats (devices 0 and 1); pads are 2 and 3. It used to prefer P1's device
+            //whatever it was, so a gamepad on P1 left the touch player on P2 with no controls.
+            bool p1Pad = IsControllerDevice(P1SelectedDevice);
+            bool p2Pad = IsControllerDevice(P2SelectedDevice);
+
+            if (p1Pad && p2Pad) return -1;
+            if (p1Pad) return P2SelectedDevice;
+            if (p2Pad) return P1SelectedDevice;
+
             return P1SelectedDevice >= 0 ? P1SelectedDevice : P2SelectedDevice;
         }
+
+        private static bool IsControllerDevice(int device) => device >= 2;
     }
 }

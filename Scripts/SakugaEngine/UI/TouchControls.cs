@@ -337,6 +337,10 @@ namespace SakugaEngine.UI
             }
         }
 
+        //Pausing or leaving the match has to let go of everything the overlay is holding, or the
+        //presses it latched arrive when the match resumes.
+        public void ReleaseInputs() => ReleaseAll();
+
         private void ReleaseAll()
         {
             fingers.Clear();

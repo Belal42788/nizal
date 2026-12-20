@@ -33,7 +33,10 @@ namespace SakugaEngine
             LastHitType = 0;
             invalidHit = false;
         }
-        public void UpdateTrackers(int damage, int hitFrame, int hitStun, int hitType, bool isInvalid = false, bool isCombo = true)
+        //The combo belongs to the fighter who landed it. Both halves used to be written by one
+        //call made on the defender, so the victim was credited with the combo it was taking and
+        //the attacker's tracker only ever held frame advantage.
+        public void UpdateCombo(int damage, int hitType, bool isInvalid = false, bool isCombo = true)
         {
             if (isInvalid)
                 invalidHit = true;
@@ -44,10 +47,15 @@ namespace SakugaEngine
             CurrentCombo += damage;
             if (CurrentCombo > HighestCombo)
                 HighestCombo = CurrentCombo;
+            LastHitType = hitType;
+        }
 
+        //The stun side stays on the fighter who was hit: hitstun and frame advantage describe the
+        //reaction, not the attack.
+        public void UpdateStun(int hitFrame, int hitStun)
+        {
             HitFrame = hitFrame;
             StunAtHit = hitStun;
-            LastHitType = hitType;
             FrameAdvantage = HitFrame - StunAtHit;
         }
 
