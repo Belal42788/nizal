@@ -6,6 +6,14 @@ namespace SakugaEngine.UI
 	public partial class PauseMenu : Control
 	{
 		[Export] private Button firstButton;
+
+		//The column and the title are moved out of this menu and onto the screen root when the menu
+		//is laid out, so they are kept here by reference. Looking them up by path on the way out
+		//found nothing once they had moved, which left the title and the four plates sitting over
+		//the match for the rest of the round, and over the results screen after it.
+		private VBoxContainer buttonColumn;
+		private Label titleLabel;
+
 		public void CallPauseMenu(bool paused)
         {
 			Visible = paused;
@@ -16,12 +24,15 @@ namespace SakugaEngine.UI
 				return;
 			}
 
-			//The button column and the title sit on the screen root, not inside this menu, so they
-			//have to be hidden explicitly when the menu closes.
-			VBoxContainer column = GetNodeOrNull<VBoxContainer>("ButtonColumn");
-			if (column != null) column.Visible = false;
-			Label title = GetNodeOrNull<Label>("Label");
-			if (title != null) title.Visible = false;
+			if (buttonColumn != null && IsInstanceValid(buttonColumn)) buttonColumn.Visible = false;
+			if (titleLabel != null && IsInstanceValid(titleLabel)) titleLabel.Visible = false;
+		}
+
+		//The screen the menu was laid out for can change under it, so a resize asks for the same
+		//layout again rather than leaving the plates where the old screen put them.
+		public void Relayout()
+		{
+			if (Visible) LayoutButtons();
 		}
 
 		//Four buttons, four plates, one column, sized from the screen rather than from this small
@@ -51,6 +62,7 @@ namespace SakugaEngine.UI
 			//its narrow box, and it is shown and hidden with the menu.
 			Node screen = GetParent();
 			if (screen != null && column.GetParent() != screen) column.Reparent(screen, false);
+			buttonColumn = column;
 			column.Visible = true;
 
 			float pw = Mathf.Round(vp.X * 0.24f);
@@ -74,6 +86,7 @@ namespace SakugaEngine.UI
 			if (title != null)
 			{
 				if (screen != null && title.GetParent() != screen) title.Reparent(screen, false);
+				titleLabel = title;
 				title.Visible = true;
 				title.AnchorLeft = 0.5f;
 				title.AnchorRight = 0.5f;

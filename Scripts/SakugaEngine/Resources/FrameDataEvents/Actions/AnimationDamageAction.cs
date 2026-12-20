@@ -33,8 +33,13 @@ namespace SakugaEngine.Resources
                 KillingBlow
             );
             
+            //A frame action damages the actor itself, so there is no attacker to credit: both
+            //halves land on the same tracker, as they did before the split.
             if (AffectDamageTracker && Actor.Parameters.Tracker != null)
-                Actor.Parameters.Tracker.UpdateTrackers(finalDamage, 0, 1, 3, false);
+            {
+                Actor.Parameters.Tracker.UpdateCombo(finalDamage, 3, false);
+                Actor.Parameters.Tracker.UpdateStun(0, 1);
+            }
         }
     }
 }

@@ -18,6 +18,8 @@ namespace SakugaEngine.Game
         {
             if (Monitor == null || !Match.AllowsPause) yield break;
             if (Monitor.MatchState != MatchState.ROUND_RUNNING) yield break;
+            //The pause menu is already up: a second plate over it would be a trap, not a control.
+            if (paused) yield break;
 
             float size = 48 * space.Dp;
 

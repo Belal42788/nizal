@@ -51,7 +51,9 @@ namespace SakugaEngine.UI
         {
             string hitTypeText = "";
 
-            switch (reference.Parameters.Tracker.LastHitType)
+            //Damage, combo and hit type are the attacker's now, and this panel is the attacker's,
+            //so it reads its own tracker instead of the one belonging to the fighter it hit.
+            switch (owner.Parameters.Tracker.LastHitType)
             {
                 case 0:
                     hitTypeText = "HIGH";
@@ -74,9 +76,9 @@ namespace SakugaEngine.UI
 
             string frameAdvText = "(" + frameAdvantageInfo + ")";
 
-            return reference.Parameters.Tracker.LastDamage + "\n" +
-                    reference.Parameters.Tracker.CurrentCombo + "\n" +
-                    reference.Parameters.Tracker.HighestCombo + "\n" +
+            return owner.Parameters.Tracker.LastDamage + "\n" +
+                    owner.Parameters.Tracker.CurrentCombo + "\n" +
+                    owner.Parameters.Tracker.HighestCombo + "\n" +
                     hitTypeText + "\n" +
                     reference.Parameters.Prorations.CurrentDamageScaling + "%\n" +
                     owner.Parameters.Tracker.FrameData + frameAdvText;

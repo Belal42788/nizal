@@ -107,16 +107,23 @@ namespace SakugaEngine
             bool notP = buttonMode == ButtonMode.NOT_PRESSED;
             bool canAbsH = notP || absH;
             bool canAbsV = notP || absV;
+            //A diagonal under an absolute direction has to exclude the two axes it does not use,
+            //the same way a single direction excludes the other axis. Without this, a quarter
+            //circle matched a down-forward step even while the player was holding up or back.
+            bool canAbsDL = !absDirection || notP || (!up && !right);
+            bool canAbsDR = !absDirection || notP || (!up && !left);
+            bool canAbsUL = !absDirection || notP || (!down && !right);
+            bool canAbsUR = !absDirection || notP || (!down && !left);
             bool neutralDirection = notP ? (down && up && left && right) : (!down && !up && !left && !right);
             
             return (buttonNumber == DirectionalInputs.DOWN && down && canAbsH) ||
                 (buttonNumber == DirectionalInputs.LEFT && left && canAbsV) ||
                 (buttonNumber == DirectionalInputs.RIGHT && right && canAbsV) ||
                 (buttonNumber == DirectionalInputs.UP && up && canAbsH) ||
-                (buttonNumber == DirectionalInputs.DOWN_LEFT && down && left) ||
-                (buttonNumber == DirectionalInputs.DOWN_RIGHT && down && right) ||
-                (buttonNumber == DirectionalInputs.UP_LEFT && up && left) ||
-                (buttonNumber == DirectionalInputs.UP_RIGHT && up && right) ||
+                (buttonNumber == DirectionalInputs.DOWN_LEFT && down && left && canAbsDL) ||
+                (buttonNumber == DirectionalInputs.DOWN_RIGHT && down && right && canAbsDR) ||
+                (buttonNumber == DirectionalInputs.UP_LEFT && up && left && canAbsUL) ||
+                (buttonNumber == DirectionalInputs.UP_RIGHT && up && right && canAbsUR) ||
                 (buttonNumber == 0 && neutralDirection);
         }
 
@@ -205,8 +212,9 @@ namespace SakugaEngine
         
         //How fast the fighter walks, 0 to 1, taken from the four bits the touch stick writes into
         //the input word. A zero there is full speed, so the keyboard, the CPU and replays of either
-        //behave exactly as they did before the stick existed.
-        public float WalkScale { get; private set; } = 1f;
+        //behave exactly as they did before the stick existed. It is part of the rollback state: a
+        //value that changes every frame has to come back exactly as it was when a frame is replayed.
+        public float WalkScale = 1f;
 
         public bool IsBeingPressed(int index, PlayerInputs input)
         {
@@ -247,16 +255,6 @@ namespace SakugaEngine
             return InputHistory[index].rawInput != InputHistory[previousInput % GlobalVariables.InputHistorySize].rawInput;
         }
 
-        public bool InputChanged(int index, PlayerInputs input, bool changedThisFrame = true)
-        {
-            int previousInput = index - 1;
-            if (previousInput < 0) previousInput += GlobalVariables.InputHistorySize;
-
-            bool currentInputCkech = (InputHistory[index].rawInput & input) != 0;
-            bool previousInputCkech = (InputHistory[previousInput % GlobalVariables.InputHistorySize].rawInput & input) != 0;
-            bool isRecent = changedThisFrame && InputHistory[index].duration <= 1;
-            return currentInputCkech == previousInputCkech && isRecent;
-        }
 
         public bool FaceButtonsChanged(int index)
         {

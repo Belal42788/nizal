@@ -520,13 +520,10 @@ namespace SakugaEngine
 
             int finalHitstunForReal = Mathf.Max((int)finalHitstun, (int)GlobalVariables.MinHitstun);
 
+            //A trade reads like a clash: both sides take the clash hitstop. It used to stop the
+            //hitstop outright, so a trade was two silent hits with no freeze at all.
             if (CanHitstop())
-            {
-                if (!isTrade)
-                    Hitstop.Start(profile.CurrentOpponentHitstop);
-                else 
-                    Hitstop.Stop();
-            }
+                Hitstop.Start(isTrade ? GlobalVariables.DefaultClashHitstop : profile.CurrentOpponentHitstop);
 
             if (CanHitstun()) Hitstun.Start((uint)finalHitstunForReal);
 
@@ -571,7 +568,10 @@ namespace SakugaEngine
                 if (target != null && target.Parameters != null && target.Parameters.SuperGauge != null)
                     target.Parameters.SuperGauge.AddSuperGauge(target.GaugeGainForDamage(finalDamage));
                 
-                Parameters.Tracker.UpdateTrackers(finalDamage, stunFrame, finalHitstunForReal, (int)profile.HitType, canTech);
+                //Inside HitDamage `this` is the defender and `target` is the attacker.
+                if (target.Parameters.Tracker != null)
+                    target.Parameters.Tracker.UpdateCombo(finalDamage, (int)profile.HitType, canTech);
+                Parameters.Tracker.UpdateStun(stunFrame, finalHitstunForReal);
 
                 if (target.Parameters.Tracker != null)
                     if (isTrade)
@@ -579,7 +579,7 @@ namespace SakugaEngine
                     else
                         target.Parameters.Tracker.FrameAdvantage = -(stunFrame - finalHitstunForReal);
                 
-                if (Parameters.Tracker.HitCombo >= GlobalVariables.HitstunDecayMinCombo)
+                if (target.Parameters.Tracker != null && target.Parameters.Tracker.HitCombo >= GlobalVariables.HitstunDecayMinCombo)
                     Parameters.Prorations.HitstunDecayFactor++;
                 if (IsAirState() && Parameters.Prorations.GravityDecayFactor < GlobalVariables.MaxGravityDecayFactor)
                     Parameters.Prorations.GravityDecayFactor++;
@@ -630,13 +630,17 @@ namespace SakugaEngine
                     Parameters.Prorations.CurrentDefense,
                     0
                 );
+                //Chip damage only. The gauge for a blocked hit is paid in one place, in the block
+                //branch of BaseDamage, so the two paths cannot drift apart.
                 Parameters.TakeDamage(
                     finalDamage,
-                    profile.CurrentSuperGainOpp,
+                    0,
                     profile.ChipDeath
                 );
 
-                Parameters.Tracker.UpdateTrackers(finalDamage, stunFrame, (int)finalHitstun, (int)profile.HitType, false, false);
+                //A blocked hit does not extend the attacker's combo, so only the defender's frame
+                //data moves here.
+                Parameters.Tracker.UpdateStun(stunFrame, (int)finalHitstun);
                 
                 if (target.Parameters.Tracker != null)
                     target.Parameters.Tracker.FrameAdvantage = -(stunFrame - (int)finalHitstun);
@@ -685,15 +689,21 @@ namespace SakugaEngine
                     GlobalVariables.DefaultOpponentSuperGaugeGain,
                     profile.KillingBlow
                 );
+                //The attacker is paid on the same rate as on a clean hit.
+                if (target != null && target.Parameters != null && target.Parameters.SuperGauge != null)
+                    target.Parameters.SuperGauge.AddSuperGauge(target.GaugeGainForDamage(finalDamage));
 
-                Parameters.Tracker.UpdateTrackers(finalDamage, stunFrame, (int)GlobalVariables.GuardCrushHitstun, (int)profile.HitType, false);
+                if (target != null && target.Parameters != null && target.Parameters.Tracker != null)
+                    target.Parameters.Tracker.UpdateCombo(finalDamage, (int)profile.HitType);
+                Parameters.Tracker.UpdateStun(stunFrame, (int)GlobalVariables.GuardCrushHitstun);
             }
         }
         public void ArmorHit(SakugaActor target, AttackProfile profile)
         {
-            //Armor hit
+            //Armor hit. The hit-confirm belongs to the attacker and BaseDamage already makes it,
+            //so this used to confirm the armoured defender as if it had thrown the attack, and
+            //credit it with the attacker's gauge on top.
             LayerSorting = -1;
-            HitConfirm(target, profile.CurrentSuperGainOpp, GlobalVariables.DefaultClashHitstop, -1, Vector2I.Zero);
             Body.ResetHits();
             if (Parameters != null)
             {
@@ -811,7 +821,7 @@ namespace SakugaEngine
             if (target.Parameters.SuperArmor != null && target.Parameters.SuperArmor.CurrentValue > 0)
             {
                 target.ArmorHit(actor, profile);
-                HitConfirm(target, profile.CurrentSuperGainOpp, GlobalVariables.DefaultArmorHitstop, GlobalVariables.DefaultArmorVFX, contact);
+                HitConfirm(target, profile.CurrentSuperGainSelf, GlobalVariables.DefaultArmorHitstop, GlobalVariables.DefaultArmorVFX, contact);
                 CancelConditions |= CancelCondition.HIT_CANCEL;
             }
             else
@@ -822,6 +832,9 @@ namespace SakugaEngine
                     {
                         target.GuardCrush(actor, profile, blockState);
                         GameManager.Instance.PlayHitNotificationByIndex((int)playerID, 10);
+                        //A guard crush is a hit: it has to confirm like one, or the attacker gets
+                        //no layer sorting, no ON_HIT events and no VFX.
+                        HitConfirm(target, 0, profile.CurrentSeftHitstop, GlobalVariables.DefaultGuardCrushVFX, contact);
                         CancelConditions |= CancelCondition.HIT_CANCEL;
                     }
                     else
@@ -830,15 +843,21 @@ namespace SakugaEngine
                         HitPushback(target, GlobalVariables.DefaultKnockbackDuration, profile.CurrentCornerPushback);
                     }
                     CancelConditions |= CancelCondition.BLOCK_CANCEL;
-                    //A blocked hit is worth half a clean one, to both fighters.
-                    int blockMeter = GaugeGainForDamage(profile.BaseDamage) / GlobalVariables.BlockMeterDivisor;
+                    //What a blocked hit pays, decided by Bilal on 20 December 2026 and written
+                    //here once: the defender keeps the larger share. On a 150-damage move the
+                    //attacker gets 100, half of what a clean hit pays, and the defender gets that
+                    //100 again on top, 200 in all, because guarding is worth more than attacking
+                    //into a guard. Both shares come from this one place so that neither path can
+                    //change the total on its own.
+                    int attackerShare = GaugeGainForDamage(profile.BaseDamage) / GlobalVariables.BlockMeterDivisor;
+                    int defenderShare = attackerShare + profile.CurrentSuperGainOpp;
                     HitConfirm(
-                        target, blockMeter, profile.CurrentBlockstop, 
+                        target, attackerShare, profile.CurrentBlockstop, 
                         profile.GuardCrush ? GlobalVariables.DefaultGuardCrushVFX : GlobalVariables.DefaultBlockVFX, 
                         contact
                     );
                     if (target != null && target.Parameters != null && target.Parameters.SuperGauge != null)
-                        target.Parameters.SuperGauge.AddSuperGauge(blockMeter);
+                        target.Parameters.SuperGauge.AddSuperGauge(defenderShare);
                 }
                 else
                 {
@@ -882,6 +901,10 @@ namespace SakugaEngine
         {
             GameManager.Instance.PlayHitNotificationByIndex((int)playerID, 1);
             HitDamage(target, profile, true);
+            //Both sides traded a hit, so both confirm: hitstop, layer sorting, the hit flag, the
+            //VFX hookup and ON_HIT events run for each of them, as on a clean hit.
+            HitConfirm(target, 0, GlobalVariables.DefaultClashHitstop, -1, Vector2I.Zero);
+            target.HitConfirm(this, 0, GlobalVariables.DefaultClashHitstop, -1, Vector2I.Zero);
             if (contact != Vector2I.Zero)
             {
                 if (Pool != null)
@@ -966,6 +989,8 @@ namespace SakugaEngine
 
             if (UseAI && Brain != null) Brain.proximityHit = type;
             if (Body != null) Body.ProximityBlocked = true;
+            //The AI needs the incoming height to pick a guard, so the box's own profile decides it.
+            if (Brain != null) Brain.proximityHit = type;
 
             if (CanBlock() && StateManager.CurrentStateType() != StateType.BLOCKING)
             {

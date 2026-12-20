@@ -96,6 +96,23 @@ namespace SakugaEngine.Game
             {
                 ((OnlineInfo)OnlinePlayersInfo).Set(Match);
             }
+
+            //The results and pause layouts are built for the screen they were drawn on, so a
+            //rotation or a window resize has to rebuild them.
+            GetViewport().SizeChanged += OnViewportResized;
+        }
+
+        public override void _ExitTree()
+        {
+            if (GetViewport() != null) GetViewport().SizeChanged -= OnViewportResized;
+            base._ExitTree();
+        }
+
+        private void OnViewportResized()
+        {
+            if (Monitor == null) return;
+            if (Monitor.MatchState == MatchState.RESULTS) LayoutResults();
+            if (paused && PauseScreen != null) PauseScreen.Relayout();
         }
 
         public override void _Process(double delta)
@@ -144,6 +161,16 @@ namespace SakugaEngine.Game
                 if (!OnlineMatch || (rollback != null && rollback.RemoteRematchVote))
                 {
                     StartRematch();
+                    return;
+                }
+                //LEAVE has to work from here too: a player who has already voted is not held in
+                //the wait for the other side. Leaving closes the session, so the peer sees LEFT
+                //instead of holding a vote that can never resolve.
+                if (Input.IsActionJustPressed("ui_cancel"))
+                {
+                    rematchVoted = false;
+                    SetRematchChoiceText("");
+                    CallDeferred("ReturnToMenu");
                     return;
                 }
                 if (rollback != null && rollback.PeerLeft) SetRematchChoiceText("LEFT");
@@ -209,8 +236,19 @@ namespace SakugaEngine.Game
             //the state back out as well, or the results stay up over a live match.
             if (Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible && Monitor.MatchState != MatchState.RESULTS)
                 Monitor.ResultsScreen.Visible = false;
+            //Pause and the results cannot both own the screen. The pause menu is closed and the
+            //pause cleared whenever the match is not in a live round, so no ordering of pause,
+            //round end and results can leave the plate sitting on top of the results.
+            if (paused && Monitor.MatchState != MatchState.ROUND_RUNNING)
+            {
+                paused = false;
+                if (PauseScreen != null) PauseScreen.CallPauseMenu(false);
+            }
+
+            //One visibility path for the overlay: it is hidden over the results and while the match
+            //is paused, and shown again the moment neither applies.
             if (touchControls != null)
-                touchControls.Visible = Monitor.MatchState != MatchState.RESULTS;
+                touchControls.Visible = Monitor.MatchState != MatchState.RESULTS && !paused;
 
             bool up = Monitor.ResultsScreen != null && Monitor.ResultsScreen.Visible;
             if (up == resultsUp) return;
@@ -675,7 +713,14 @@ namespace SakugaEngine.Game
             if (Monitor == null || Match == null) return;
 
             if (paused) { CallDeferred("PauseControl", false); return; }
-            if (Monitor.MatchState == MatchState.RESULTS) { CallDeferred("ReturnToMenu"); return; }
+            if (Monitor.MatchState == MatchState.RESULTS)
+            {
+                //Back follows the same guard the plates do: a player still mashing must not skip
+                //the results before they have been seen.
+                if (resultsShownAt != 0 && Time.GetTicksMsec() - resultsShownAt < ResultsGuardMsec) return;
+                CallDeferred("ReturnToMenu");
+                return;
+            }
             if (Match.AllowsPause && Monitor.MatchState == MatchState.ROUND_RUNNING)
                 CallDeferred("PauseControl", true);
             else if (Monitor.MatchState != MatchState.ROUND_RUNNING)
@@ -690,10 +735,20 @@ namespace SakugaEngine.Game
         public void PauseControl(bool pause)
         {
             if (!Match.AllowsPause) return;
-            if (Monitor.MatchState != MatchState.ROUND_RUNNING) return;
+            //Only pausing needs a live round. Resuming used to be gated the same way, so a round
+            //that ended between the two calls left the pause menu open for good.
+            if (pause && Monitor.MatchState != MatchState.ROUND_RUNNING) return;
 
             paused = pause;
             PauseScreen.CallPauseMenu(paused);
+
+            //The overlay stays live while the simulation is frozen, so a press made during the
+            //pause would land the moment the match resumes. Let go of everything and hide it.
+            if (touchControls != null)
+            {
+                if (paused) touchControls.ReleaseInputs();
+                touchControls.Visible = !paused;
+            }
         }
 
         public void PlayHitNotificationByIndex(int playerIndex, int notifIndex)
