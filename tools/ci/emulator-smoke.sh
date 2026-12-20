@@ -72,18 +72,18 @@ tap_frac 0.430 0.914
 sleep 4
 shot 04-input-select
 
-echo "== back =="
-adb shell input keyevent 4
-sleep 3
-shot 05-after-back
-
-echo "== crash / liveness check =="
+echo "== crash / liveness check (before back, which exits the game) =="
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 echo "pid: ${PID:-<not running>}" | tee "$OUT/liveness.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -i -E "FATAL EXCEPTION|AndroidRuntime|godot.*error|SCRIPT ERROR" "$OUT/logcat-full.txt" \
   > "$OUT/logcat-errors.txt" || echo "no matching error lines" > "$OUT/logcat-errors.txt"
 cat "$OUT/logcat-errors.txt"
+
+echo "== back =="
+adb shell input keyevent 4
+sleep 3
+shot 05-after-back
 
 if [ -z "${PID:-}" ]; then
   echo "FAIL: game process is not running at the end of the smoke test"
