@@ -421,6 +421,18 @@ release is still v0.2.0, which stops at `23b8359`.
   and over loopback. None was proven on a phone, the two newest commits included.
 - The thumbstick under a real thumb. It was driven with synthetic touches in the running game at
   2340x1080 and read back through the actions it pressed, not held on a phone.
+- The resize hook. It was removed after it was measured: the project stretches from a 1280x720
+  base with canvas_items, so a window resize never changes the layout space. The window went
+  1600x900 to 1000x600 to 1280x720 while the root viewport stayed 1280x720 and `SizeChanged` fired
+  zero times, and the pause column's rect was identical at every size. The finding that produced the
+  hook was a non-issue on desktop. A phone rotation is still unmeasured.
+- The rematch LEAVE path. It is implemented and has never been exercised. Two loopback clients
+  cannot reach it here: a round is about 155 s of wall time at the ~6 fps two instances run at, and
+  a shortened test clock made the two peers diverge before the results screen. To test it, use two
+  real devices on one LAN: one round, the joiner votes, the joiner presses LEAVE, and the host must
+  show LEFT rather than holding a vote that can never resolve.
+- The two-client harness itself. It did reach a synced match start on both peers, same fingerprint,
+  before the results screen. It is not in the tree: it was a temporary autoload and was removed.
 - The two render scripts. The character frames are in this repository now (section 9), but the
   scripts that produce them are not, so this document describes the pipeline from Bilal's brief and
   from the art itself, never from the scripts.
