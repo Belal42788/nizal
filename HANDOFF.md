@@ -436,11 +436,12 @@ be built beyond that count.
   `hit_getup_03`, and `hit_down` runs `hit_down_00` to `hit_down_02`. Bilal's own folder still holds
   the four older files, which is why counting that folder gives 78; the game reads the same 73
   frames either way.
-- Generating a set costs 62 image generations, because 11 of the 73 frames are derived rather than
-  generated. Five of the eleven are byte-identical copies of another frame in the same set
+- Generating a set costs 62 image generations. That is the pipeline's slot count for a full set,
+  exercised on two complete characters, each of which builds to the 74 files above. Which of the
+  slots it generates and which it derives is the pipeline's business and is not recorded here.
+- Five of the 73 shipped frames happen to be byte-identical to another frame in the same set
   (`idle_06` = `idle_00`, `idle_07` = `idle_01`, `kick_07` = `idle_00`, `punch_06` = `idle_00`,
-  `jump_neutral_02` = `jump_neutral_01`); the other six come from the pipeline's own derive step,
-  which is outside this repository (section 8).
+  `jump_neutral_02` = `jump_neutral_01`). That is what the art contains, not the reason for the 62.
 
 The pipeline itself, in the order it matters:
 
