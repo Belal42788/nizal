@@ -70,6 +70,15 @@ are in it.
   build and the export in one command.
 - `export_credentials.cfg` is gitignored. Keystore paths and passwords belong there, never in the
   repository.
+- **Keep the debug keystore.** The APK is signed with the debug key at
+  `~/.local/share/godot/keystores/debug.keystore`, certificate SHA-256
+  `215ff4f60677c2e2a9553cd68052ae224e7e2835d83b5a7fbbb4e6c657ca18bf`, keystore file SHA-256
+  `13cb952fabf832621a02410d259f8c1152d612dfa1ca53569a1138c42ea8ba2b`; a second copy is kept with
+  the delivered builds as `keystores/nizal-debug.keystore`. Every build signed with that key
+  installs straight over the one before it. **Lose it and the next build will not install over his
+  copy: he has to uninstall the app first, and whatever the app has stored goes with it.** The same
+  is true of the build number: it only ever moves forward, so raise `version/code` and
+  `version/name` in `export_presets.cfg` for every build that goes to him.
 - `*.apk` is not in `.gitignore`, so a build drops `nizal-debug.apk` into the repository root as an
   untracked file. Do not commit it.
 
