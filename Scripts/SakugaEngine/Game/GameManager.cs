@@ -98,13 +98,15 @@ namespace SakugaEngine.Game
             }
 
             //The results and pause layouts are built for the screen they were drawn on, so a
-            //rotation or a window resize has to rebuild them.
-            GetViewport().SizeChanged += OnViewportResized;
+            //rotation or a window resize has to rebuild them. The window is the thing that
+            //changes size: the match renders into a SubViewport, whose own size does not follow
+            //the window, so hooking that viewport never fired.
+            GetTree().Root.SizeChanged += OnViewportResized;
         }
 
         public override void _ExitTree()
         {
-            if (GetViewport() != null) GetViewport().SizeChanged -= OnViewportResized;
+            if (GetTree() != null && GetTree().Root != null) GetTree().Root.SizeChanged -= OnViewportResized;
             base._ExitTree();
         }
 
