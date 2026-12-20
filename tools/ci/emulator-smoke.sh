@@ -46,10 +46,17 @@ echo "== install =="
 adb install -r "$APK" | tee "$OUT/install.log"
 
 echo "== launch =="
+# Pre-confirm the immersive full-screen hint, otherwise its "Got it"
+# dialog covers the game and eats every tap (seen in run #1).
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 15
 shot 01-launch
+# Dismiss the full-screen hint if it still appeared ("Got it" button).
+tap_frac 0.640 0.480
+sleep 3
+shot 01b-after-hint
 
 echo "== main menu =="
 sleep 5
