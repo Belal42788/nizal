@@ -97,24 +97,10 @@ namespace SakugaEngine.Game
                 ((OnlineInfo)OnlinePlayersInfo).Set(Match);
             }
 
-            //The results and pause layouts are built for the screen they were drawn on, so a
-            //rotation or a window resize has to rebuild them. The window is the thing that
-            //changes size: the match renders into a SubViewport, whose own size does not follow
-            //the window, so hooking that viewport never fired.
-            GetTree().Root.SizeChanged += OnViewportResized;
-        }
-
-        public override void _ExitTree()
-        {
-            if (GetTree() != null && GetTree().Root != null) GetTree().Root.SizeChanged -= OnViewportResized;
-            base._ExitTree();
-        }
-
-        private void OnViewportResized()
-        {
-            if (Monitor == null) return;
-            if (Monitor.MatchState == MatchState.RESULTS) LayoutResults();
-            if (paused && PauseScreen != null) PauseScreen.Relayout();
+            //The pause and results layouts are built once, when they are shown, and they are built
+            //in the project's 1280x720 layout space: with canvas_items stretch from that base the
+            //window size never changes the space, so there is no resize to react to. A hook here
+            //was measured firing zero times across three window sizes, so it was removed.
         }
 
         public override void _Process(double delta)
