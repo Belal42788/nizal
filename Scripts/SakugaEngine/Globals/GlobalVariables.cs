@@ -7,10 +7,11 @@ namespace SakugaEngine.Global
         public const int SubSteps = 2; // Discrete substeps for collisions
         public const int Delta = TicksPerSecond * SubSteps;
         public const int SimulationScale = 10000; //World units multiplied by this
-        // Arena half-width. Narrowed from 75000 so a fixed-width camera (see FighterCamera
-        // ConstantFighterScale) always holds both fighters: 1.91 units each side gives 3.82
-        // units of max separation inside a 5.44 unit view at 16:9.
-        public const int WallLimit = 19092;
+        // Arena half-width. At 19092 the arena was 3.82 units inside a ~6.77 unit view on a
+        // 19.5:9 phone, so over a fifth of the screen on each side was painted stage the
+        // fighters could never reach. 30000 makes the arena 6.0 units, about 89% of that
+        // view; FighterCamera pans on narrower aspects so the walls stay reachable there.
+        public const int WallLimit = 30000;
         public const int CeilingLimit = 120000;
         public const int StartingPosition = 12500;
         public const int MaxPlayersDistance = 70000;

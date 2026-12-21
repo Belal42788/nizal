@@ -9,7 +9,7 @@ namespace SakugaEngine.Game
         //would misread. Version 2 is the analog walk magnitude in bits 12-15: a build from
         //before it does not mask those bits, so meeting one online desyncs at the first
         //partial thumb deflection instead of refusing the match.
-        private const int NetplayProtocolVersion = 2;
+        private const int NetplayProtocolVersion = 3;
 
         [Export] private GameManager GameManager;
 

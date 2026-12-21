@@ -105,9 +105,18 @@ namespace SakugaEngine
                     break;
             }
 
-            // A fixed-width arena fits inside the view at all times, so the camera never has to
-            // follow the fighters. Pinning x keeps the painted backdrop exactly one frame wide.
-            if (ConstantFighterScale) actualCenter = 0f;
+            // The arena is wider than a 16:9 view but narrower than a 19.5:9 phone view.
+            // Pan with the fighters only as far as the view edge needs to reach a wall:
+            // on the phone the whole arena is already visible and the camera stays pinned,
+            // on narrower screens it follows instead of leaving a fighter off-screen.
+            if (ConstantFighterScale)
+            {
+                Vector2 viewSize = GetViewport().GetVisibleRect().Size;
+                float aspect = viewSize.Y > 0 ? viewSize.X / viewSize.Y : 16f / 9f;
+                float viewHalfWidth = Mathf.Tan(Mathf.DegToRad(Fov) / 2f) * nearOffset.Z * aspect;
+                float panLimit = Mathf.Max(_wallLimit - viewHalfWidth, 0f);
+                actualCenter = Mathf.Clamp(actualCenter, -panLimit, panLimit);
+            }
 
             Vector3 newCamPosition = new Vector3(actualCenter, finalCamY, 0);
             var clampedCamPosition = new Vector3(
