@@ -30,6 +30,19 @@ namespace SakugaEngine.UI
         private Button joinButton;
         private Button backButton;
 
+        //Room-code discovery state. The transport is symmetric (each side connects to the
+        //other), so discovery exchanges addresses both ways: host announces, joiner answers,
+        //host acknowledges, then both take the existing path to the select screen.
+        private enum DiscoveryState { Idle, Hosting, Searching, Joining }
+        private DiscoveryState discovery = DiscoveryState.Idle;
+        private RoomDiscoverySocket socket;
+        private string discoveryCode = "";
+        private string foundHostAddress = "";
+        private double discoveryTimer;
+        private double announceTimer;
+        private const double SearchTimeoutSeconds = 10.0;
+        private const double AnnounceIntervalSeconds = 1.0;
+
         public override void _Ready()
         {
             MatchSettings match = GD.Load<MatchSettings>(MatchSettingsPath);
@@ -38,13 +51,14 @@ namespace SakugaEngine.UI
             MenuSkin.Backdrop(this);
 
             title = MakeLabel("LAN MATCH", MenuSkin.Cream);
-            hint = MakeLabel("One player hosts, the other joins.\nBoth type the other player's address on the same network.", MenuSkin.Muted);
-            addressCaption = MakeLabel("Other player's address", MenuSkin.Muted);
-            roomCaption = MakeLabel("Room code (both players type the same)", MenuSkin.Muted);
+            hint = MakeLabel("One player hosts, the other joins with the room code.\nSame Wi-Fi or hotspot. Address is only a fallback.", MenuSkin.Muted);
+            addressCaption = MakeLabel("Other player's address (optional fallback)", MenuSkin.Muted);
+            roomCaption = MakeLabel("Room code (host shows it, joiner types it)", MenuSkin.Muted);
             statusLabel = MakeLabel("", MenuSkin.Muted);
 
             addressField = MakeField("e.g. 192.168.1.20");
-            roomField = MakeField("optional");
+            roomField = MakeField("code");
+            roomField.Text = RoomDiscovery.RandomCode();
 
             hostButton = MakeButton("HOST", true);
             hostButton.Name = "HostButton";
@@ -144,18 +158,141 @@ namespace SakugaEngine.UI
                 return;
             }
 
-            if (!NetplayConfig.Configure(playerID, addressField.Text, roomField.Text, out string error))
+            //Manual address typed: the old flow, unchanged, no discovery.
+            if (addressField.Text.Trim().Length > 0)
+            {
+                Proceed(playerID, addressField.Text);
+                return;
+            }
+
+            string code = roomField.Text.Trim();
+            if (code.Length == 0)
+            {
+                statusLabel.Text = "Enter a room code, or type the other player's address";
+                return;
+            }
+
+            StopDiscovery();
+            socket = new RoomDiscoverySocket();
+            if (!socket.Open(out string socketError))
+            {
+                statusLabel.Text = "Could not open discovery port: " + socketError;
+                socket = null;
+                return;
+            }
+
+            discoveryCode = code;
+            foundHostAddress = "";
+            discoveryTimer = 0;
+            announceTimer = 0;
+            if (playerID == 0)
+            {
+                discovery = DiscoveryState.Hosting;
+                statusLabel.Text = $"Hosting room {code} - waiting for the other player to join...";
+                Announce();
+            }
+            else
+            {
+                discovery = DiscoveryState.Searching;
+                statusLabel.Text = $"Searching for room {code}...";
+            }
+        }
+
+        private void Proceed(int playerID, string remoteAddress)
+        {
+            MatchSettings match = GD.Load<MatchSettings>(MatchSettingsPath);
+            if (!NetplayConfig.Configure(playerID, remoteAddress, roomField.Text, out string error))
             {
                 statusLabel.Text = error;
                 return;
             }
-
             match.PlayerID = playerID;
             match.IsSpectator = false;
-
             statusLabel.Text = $"Player {playerID + 1} on port {NetplayConfig.Ports[playerID]}, " +
                 $"looking for {NetplayConfig.Addresses[1 - playerID]}:{NetplayConfig.Ports[1 - playerID]}";
+            StopDiscovery();
             LoadingScreenManager.Instance.LoadScene(NextScene);
+        }
+
+        private void Announce()
+        {
+            socket?.Broadcast(RoomDiscovery.Encode(
+                RoomDiscovery.PacketKind.Announce, discoveryCode, 7001));
+        }
+
+        public override void _Process(double delta)
+        {
+            if (discovery == DiscoveryState.Idle || socket == null) return;
+            discoveryTimer += delta;
+            announceTimer += delta;
+
+            if (discovery == DiscoveryState.Hosting && announceTimer >= AnnounceIntervalSeconds)
+            {
+                announceTimer = 0;
+                Announce();
+            }
+            if (discovery == DiscoveryState.Joining && announceTimer >= AnnounceIntervalSeconds)
+            {
+                //Keep answering until the host acknowledges: one lost packet must not
+                //strand the joiner while the host already moved on.
+                announceTimer = 0;
+                socket.SendTo(RoomDiscovery.Encode(
+                    RoomDiscovery.PacketKind.Join, discoveryCode, 7002), foundHostAddress);
+            }
+
+            while (socket.TryReceive(out RoomDiscovery.Packet packet, out string source))
+            {
+                if (!RoomDiscovery.CodeMatches(packet.RoomCode, discoveryCode)) continue;
+
+                if (discovery == DiscoveryState.Hosting && packet.Kind == RoomDiscovery.PacketKind.Join)
+                {
+                    //First joiner with the code wins; later ones find no host announcing.
+                    socket.SendTo(RoomDiscovery.Encode(
+                        RoomDiscovery.PacketKind.Ack, discoveryCode, 7001), source);
+                    statusLabel.Text = $"Player joined from {source} - starting...";
+                    Proceed(0, source);
+                    return;
+                }
+                if (discovery == DiscoveryState.Searching && packet.Kind == RoomDiscovery.PacketKind.Announce)
+                {
+                    foundHostAddress = source;
+                    discovery = DiscoveryState.Joining;
+                    discoveryTimer = 0;
+                    announceTimer = AnnounceIntervalSeconds;
+                    statusLabel.Text = $"Found room {discoveryCode} at {source} - joining...";
+                }
+                else if (discovery == DiscoveryState.Joining && packet.Kind == RoomDiscovery.PacketKind.Ack
+                    && source == foundHostAddress)
+                {
+                    Proceed(1, foundHostAddress);
+                    return;
+                }
+            }
+
+            if (discovery == DiscoveryState.Searching && discoveryTimer >= SearchTimeoutSeconds)
+            {
+                StopDiscovery();
+                statusLabel.Text = $"Room {discoveryCode} not found. Check the code and network, " +
+                    "press JOIN to retry, or type the address above.";
+            }
+            else if (discovery == DiscoveryState.Joining && discoveryTimer >= SearchTimeoutSeconds)
+            {
+                StopDiscovery();
+                statusLabel.Text = "Host did not answer. Press JOIN to retry, or type the address above.";
+            }
+        }
+
+        private void StopDiscovery()
+        {
+            discovery = DiscoveryState.Idle;
+            socket?.Close();
+            socket = null;
+        }
+
+        public override void _ExitTree()
+        {
+            StopDiscovery();
+            base._ExitTree();
         }
 
         public override void _Notification(int what)
