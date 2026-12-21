@@ -38,6 +38,17 @@ fi
 grep -A4 '^\[autoload\]' project.godot
 
 "$GODOT" --headless --path . --import >"$OUT/import.log" 2>&1 || true
+# The exported Android pack alone does NOT load the C# assembly when run by
+# the desktop editor binary: every C# script fails to instantiate. The
+# proven local recipe launches the pack with cwd inside a scratch copy that
+# has a Debug build, whose .godot/mono/temp/bin/Debug assembly the loader
+# finds. Fresh CI checkouts have no build output, so build it here.
+echo "== dotnet build (C# assembly for pack launch)"
+dotnet build -v q --nologo >"$OUT/dotnet-build.log" 2>&1 || {
+  echo "FAIL_CSHARP_ASSEMBLY: dotnet build failed"; tail -30 "$OUT/dotnet-build.log"; exit 1; }
+if [ ! -f ".godot/mono/temp/bin/Debug/Sakuga Engine.dll" ]; then
+  echo "FAIL_CSHARP_ASSEMBLY: Debug assembly missing after build"; exit 1
+fi
 "$GODOT" --headless --path . --export-pack Android "$SCRATCH/nizal.pck" \
   >"$OUT/export-pack.log" 2>&1
 if [ ! -s "$SCRATCH/nizal.pck" ]; then
@@ -103,6 +114,16 @@ timeout --signal=TERM 360 bash -c "$(declare -f run_peer); USE_NETNS=$USE_NETNS 
   >"$OUT/joiner.log" 2>&1 &
 JOIN_PID=$!
 
+# Fail fast if the C# assembly did not load: that error floods the log and
+# the harness can never drive the menus, so do not burn the full timeout.
+while kill -0 $HOST_PID 2>/dev/null || kill -0 $JOIN_PID 2>/dev/null; do
+  if grep -q "Cannot instantiate C# script" "$OUT/host.log" "$OUT/joiner.log" 2>/dev/null; then
+    echo "FAIL_CSHARP_ASSEMBLY: C# scripts cannot instantiate, killing peers"
+    kill $HOST_PID $JOIN_PID 2>/dev/null || true
+    break
+  fi
+  sleep 2
+done
 wait $HOST_PID; HOST_RC=$?
 wait $JOIN_PID; JOIN_RC=$?
 echo "== host exit=$HOST_RC joiner exit=$JOIN_RC"

@@ -123,7 +123,11 @@ func _process(delta: float) -> void:
 	# lobby step types only the room code.
 	if int(elapsed * 10.0) % 1 == 0 and Engine.get_process_frames() % 10 == 0:
 		if "MainMenu" in t and once("versus"):
-			find_named(r, "MainMenu").call("_OnVersusButtonPressed")
+			var mm = find_named(r, "MainMenu")
+			if mm == null or not mm.has_method("_OnVersusButtonPressed"):
+				fail("csharp_assembly_not_loaded")
+				return
+			mm.call("_OnVersusButtonPressed")
 			if ms:
 				ms.SelectedMode = 2
 		elif "MatchSettings" in t and once("go"):
