@@ -79,6 +79,9 @@ namespace PleaseResync
         private byte[] _neutralInputs = Array.Empty<byte>();
         //Surfaced to the player instead of a silent failure: dial exhaustion or a port we could not open.
         public string NetFailure = "";
+        //A crash inside the rollback loop (save/load/simulate) used to repeat every
+        //physics frame behind a silent "Syncing..." forever. Trip once, show it, stop.
+        private bool _loopCrashed;
 
         private Thread GameThread;
         private System.Threading.Mutex mutex = new System.Threading.Mutex();
@@ -305,6 +308,18 @@ namespace PleaseResync
         }
 
         private void GameLoop()
+        {
+            if (_loopCrashed) return;
+            try { GameLoopInner(); }
+            catch (Exception ex)
+            {
+                _loopCrashed = true;
+                NetFailure = "Match stopped: internal error. Please go back and try again.";
+                GD.PushError($"PleaseResync loop crashed, stopping match: {ex}");
+            }
+        }
+
+        private void GameLoopInner()
         {
             if (!session.IsOffline()) session.Poll();
 

@@ -33,13 +33,16 @@ namespace SakugaEngine
                 SoundSources = ChildrenOf<SoundQueue>(GetNodeOrNull("../Graphics/Sounds"));
         }
 
+        //Empty, never null: an actor with no Timers/Variables node (the spawnable
+        //has no Variables) must still save state, and a null array crashed
+        //SaveState every frame in netplay, so the match never synced.
         private static T[] ChildrenOf<T>(Node parent) where T : Node
         {
-            if (parent == null) return null;
+            if (parent == null) return System.Array.Empty<T>();
             var found = new System.Collections.Generic.List<T>();
             foreach (Node child in parent.GetChildren())
                 if (child is T typed) found.Add(typed);
-            return found.Count > 0 ? found.ToArray() : null;
+            return found.ToArray();
         }
 
         public void Initialize(SakugaActor owner)

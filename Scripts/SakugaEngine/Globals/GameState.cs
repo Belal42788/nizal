@@ -234,13 +234,15 @@ namespace SakugaEngine.GameState
             if (reference.Prorations != null) Prorations.GetStateData(ref reference.Prorations);
             if (reference.Tracker != null) CombatTracker.GetStateData(ref reference.Tracker);
             
-            Timers = new FrameTimerState[reference.Timers.Length];
-            for (int t = 0; t < reference.Timers.Length; t++)
+            int timerCount = reference.Timers?.Length ?? 0;
+            Timers = new FrameTimerState[timerCount];
+            for (int t = 0; t < timerCount; t++)
             {
                 Timers[t].GetStateData(ref reference.Timers[t]);
             }
-            Variables = new CustomVariableState[reference.Variables.Length];
-            for (int t = 0; t < reference.Variables.Length; t++)
+            int variableCount = reference.Variables?.Length ?? 0;
+            Variables = new CustomVariableState[variableCount];
+            for (int t = 0; t < variableCount; t++)
             {
                 Variables[t].GetStateData(ref reference.Variables[t]);
             }
@@ -267,11 +269,13 @@ namespace SakugaEngine.GameState
             if (reference.Prorations != null) Prorations.SetStateData(ref reference.Prorations);
             if (reference.Tracker != null) CombatTracker.SetStateData(ref reference.Tracker);
             
-            for (int t = 0; t < reference.Timers.Length; t++)
+            int timerCount = System.Math.Min(Timers?.Length ?? 0, reference.Timers?.Length ?? 0);
+            for (int t = 0; t < timerCount; t++)
             {
                 Timers[t].SetStateData(ref reference.Timers[t]);
             }
-            for (int t = 0; t < reference.Variables.Length; t++)
+            int variableCount = System.Math.Min(Variables?.Length ?? 0, reference.Variables?.Length ?? 0);
+            for (int t = 0; t < variableCount; t++)
             {
                 Variables[t].SetStateData(ref reference.Variables[t]);
             }
