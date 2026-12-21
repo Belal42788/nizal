@@ -20,6 +20,16 @@ namespace SakugaEngine.Utils
 		// Called when the node enters the scene tree for the first time.
 		public override void _Ready()
 		{
+			//Exported node arrays arrive null from an exported pack; the mapping
+			//widgets are the WGT_* children in authored order.
+			if (InputMappingChildren == null || InputMappingChildren.Length == 0)
+			{
+				var found = new System.Collections.Generic.List<Control>();
+				foreach (Node child in GetChildren())
+					if (child is Control control && child.Name.ToString().StartsWith("WGT_")) found.Add(control);
+				if (found.Count > 0) InputMappingChildren = found.ToArray();
+			}
+
 			foreach(var action in InputMap.GetActions())
 			{
 				if (InputMap.ActionGetEvents(action).Count != 0)

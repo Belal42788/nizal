@@ -10,6 +10,16 @@ namespace SakugaEngine.Utils
         [Export] private Sprite3D[] hitboxGraphics;
         [Export] private PhysicsBody body;
 
+        public override void _Ready()
+        {
+            //Exported node arrays arrive null from an exported pack; boxes are children.
+            if (hitboxGraphics != null && hitboxGraphics.Length > 0) return;
+            var found = new System.Collections.Generic.List<Sprite3D>();
+            foreach (Node child in GetChildren())
+                if (child is Sprite3D sprite) found.Add(sprite);
+            if (found.Count > 0) hitboxGraphics = found.ToArray();
+        }
+
         public override void _Process(double delta)
         {
             if (body == null) return;

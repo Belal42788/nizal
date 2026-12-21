@@ -18,8 +18,33 @@ namespace SakugaEngine
         [Export] public CustomVariable[] Variables;
         [Export] public SoundQueue[] SoundSources;
 
+        public override void _Ready() => ResolveArrays();
+
+        //Exported node arrays arrive null from an exported pack; resolve them from
+        //the scene tree (Timers/, Variables/, ../Graphics/Sounds/) in child order,
+        //which matches the authored export order.
+        private void ResolveArrays()
+        {
+            if (Timers == null || Timers.Length == 0)
+                Timers = ChildrenOf<FrameTimer>(GetNodeOrNull("Timers"));
+            if (Variables == null || Variables.Length == 0)
+                Variables = ChildrenOf<CustomVariable>(GetNodeOrNull("Variables"));
+            if (SoundSources == null || SoundSources.Length == 0)
+                SoundSources = ChildrenOf<SoundQueue>(GetNodeOrNull("../Graphics/Sounds"));
+        }
+
+        private static T[] ChildrenOf<T>(Node parent) where T : Node
+        {
+            if (parent == null) return null;
+            var found = new System.Collections.Generic.List<T>();
+            foreach (Node child in parent.GetChildren())
+                if (child is T typed) found.Add(typed);
+            return found.Count > 0 ? found.ToArray() : null;
+        }
+
         public void Initialize(SakugaActor owner)
         {
+            ResolveArrays();
             _owner = owner;
             if (Health != null) Health.Initialize(_owner.Data);
             if (SuperGauge != null) SuperGauge.Initialize(_owner.Data);
@@ -152,9 +177,10 @@ namespace SakugaEngine
             return null;
         }
 
-        public CustomVariable GetVariable(int index) => Variables[index];
+        public CustomVariable GetVariable(int index) => Variables == null || index < 0 || index >= Variables.Length ? null : Variables[index];
         public CustomVariable GetVariable(string name)
         {
+            if (Variables == null) return null;
             for (int i = 0; i < Variables.Length; i++)
             {
                 if (Variables[i].Name == name)

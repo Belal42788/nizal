@@ -26,6 +26,17 @@ namespace SakugaEngine.Utils
 		{
 			//A widget with no buttons wired is inert, not broken: the select screen carries
 			//remapper widgets for slots that may have none, and looping over a null array threw.
+			//Exported node arrays arrive null from an exported pack; buttons are
+			//the InputRemapperButton children of the VBoxContainer, in order.
+			if (Buttons == null || Buttons.Length == 0)
+			{
+				var found = new System.Collections.Generic.List<InputRemapperButton>();
+				Node box = GetNodeOrNull("VBoxContainer");
+				if (box != null)
+					foreach (Node child in box.GetChildren())
+						if (child is InputRemapperButton button) found.Add(button);
+				if (found.Count > 0) Buttons = found.ToArray();
+			}
 			if (Buttons == null || Buttons.Length == 0) return;
 
 			for (int i = 0; i < Buttons.Length; i++)

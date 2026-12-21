@@ -18,6 +18,7 @@ namespace SakugaEngine.Utils
         public override void _Process(double delta)
         {
             if (!Engine.IsEditorHint()) return;
+            if (hitboxGraphics == null) return;
             if (!Visible) return;
             if (Animator == null || Data == null)
             {

@@ -13,6 +13,25 @@ namespace SakugaEngine
 
         private int targetFrame = 0;
 
+        public override void _Ready()
+        {
+            //Exported node arrays arrive null from an exported pack, so resolve the
+            //AnimationPlayers from the tree when the export did not survive.
+            if (players != null && players.Length > 0) return;
+            var found = new System.Collections.Generic.List<AnimationPlayer>();
+            CollectPlayers(this, found);
+            if (found.Count > 0) players = found.ToArray();
+        }
+
+        private static void CollectPlayers(Node node, System.Collections.Generic.List<AnimationPlayer> found)
+        {
+            foreach (Node child in node.GetChildren())
+            {
+                if (child is AnimationPlayer player) found.Add(player);
+                CollectPlayers(child, found);
+            }
+        }
+
         public void SetDepth(int LayerSorting)
         {
             // TODO
