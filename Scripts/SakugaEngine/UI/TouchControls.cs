@@ -54,7 +54,17 @@ namespace SakugaEngine.UI
         private readonly MatchSettings match;
         private readonly Dictionary<int, Vector2> fingers = new();
         private readonly HashSet<int> padFingers = new();
+        //Touches that landed in the pad zone while another thumb already owns the stick.
+        //They are ignored entirely: letting one re-centre the floating base teleported the
+        //stick out from under the first thumb, and letting it slide onto the buttons
+        //invented presses nobody aimed at.
+        private readonly HashSet<int> ignoredFingers = new();
         private readonly bool[] latched = new bool[Actions.Length]; //Keeps taps shorter than one tick
+        //Which finger latched which action, so a finger that slides off its button before
+        //the tick can take its latch with it. Without this a fast slide from LP to RK
+        //latched LP on the press and read RK held on the same tick: LP+RK, the E chord,
+        //from a thumb that only ever meant one button.
+        private readonly Dictionary<int, int> latchedByFinger = new();
         private readonly bool[] pressed = new bool[Actions.Length];
         //E-chord state: which of A/D is waiting for its partner (-1 none), how long it has
         //waited, and whether a chord is live or spent-but-still-held. A spent chord keeps both
@@ -110,9 +120,17 @@ namespace SakugaEngine.UI
             dp = UiScale.Dp;
             float offsetX = UiScale.OffsetX;
 
-            float left = offsetX + Margin * dp;
-            float right = offsetX + (UiScale.GridWidth - Margin) * dp;
-            float bottom = UiScale.GridHeight * dp - Margin * dp;
+            //The grid is 800x360 (20:9) and top-aligned, so anchoring the controls to the
+            //grid's bottom left them floating above the real bottom on a 16:9 screen, with
+            //a dead band under the thumbs. Anchor to the viewport instead, and keep inside
+            //the display safe area so a camera cutout or rounded corner cannot sit on a
+            //button. On the phone the grid already fills the width, so nothing moves there
+            //unless the safe area says so.
+            Vector2 view = UiScale.View;
+            Rect2 safe = SafeRect(view);
+            float left = Mathf.Max(offsetX, safe.Position.X) + Margin * dp;
+            float right = Mathf.Min(offsetX + UiScale.GridWidth * dp, safe.End.X) - Margin * dp;
+            float bottom = Mathf.Min(view.Y, safe.End.Y) - Margin * dp;
 
             padRest = new Vector2(left + PadSize * dp / 2, bottom - PadSize * dp / 2);
             if (padFingers.Count == 0)
@@ -152,16 +170,21 @@ namespace SakugaEngine.UI
                     //mean a thumb near the edge starts already deflected.
                     if (PadZone().HasPoint(position) && !OnAnyButton(position))
                     {
-                        padFingers.Add(touch.Index);
-                        padCenter = position;
-                        knob = Vector2.Zero;
+                        if (padFingers.Count == 0)
+                        {
+                            padFingers.Add(touch.Index);
+                            padCenter = position;
+                            knob = Vector2.Zero;
+                        }
+                        else ignoredFingers.Add(touch.Index);
                     }
-                    Latch(touch.Index);
+                    if (!ignoredFingers.Contains(touch.Index)) Latch(touch.Index);
                 }
                 else
                 {
                     fingers.Remove(touch.Index);
                     padFingers.Remove(touch.Index);
+                    ignoredFingers.Remove(touch.Index);
                     if (padFingers.Count == 0) padCenter = padRest;
                 }
                 QueueRedraw();
@@ -170,7 +193,23 @@ namespace SakugaEngine.UI
             else if (@event is InputEventScreenDrag drag && fingers.ContainsKey(drag.Index))
             {
                 fingers[drag.Index] = ToLocalPosition(drag.Position);
-                Latch(drag.Index);
+                //Sliding off the latched button before the tick cancels the latch: the
+                //thumb changed its mind, or is on its way somewhere else.
+                if (latchedByFinger.TryGetValue(drag.Index, out int latchedAction))
+                {
+                    bool[] now = new bool[Actions.Length];
+                    Read(drag.Index, now);
+                    if (!now[latchedAction])
+                    {
+                        latched[latchedAction] = false;
+                        latchedByFinger.Remove(drag.Index);
+                    }
+                }
+                //No latch on drag: the finger is still down, so the physics read sees where
+                //it is. Latching every position a drag passed through combined buttons the
+                //thumb merely slid across into chords (LP slid to RK read as the E chord),
+                //and stick directions it crossed into diagonals it never settled on. The
+                //latch exists for taps shorter than one tick, which arrive as presses.
                 QueueRedraw();
             }
         }
@@ -191,7 +230,13 @@ namespace SakugaEngine.UI
             AnimateKnob((float)delta);
 
             int device = match.GetTouchInputDevice();
-            if (device < 0) return; //CPU against CPU
+            if (device < 0)
+            {
+                //Nobody is on touch: a magnitude left over from an earlier match would
+                //slow a keyboard or CPU fighter that never touched the stick.
+                System.Array.Clear(Magnitudes);
+                return;
+            }
 
             //Written before the input is read, so this tick's walk speed comes from this tick's thumb.
             if (device < Magnitudes.Length) Magnitudes[device] = StickMagnitude();
@@ -206,6 +251,7 @@ namespace SakugaEngine.UI
             bool[] wanted = new bool[Actions.Length];
             latched.CopyTo(wanted, 0);
             System.Array.Clear(latched);
+            latchedByFinger.Clear();
             foreach (int finger in fingers.Keys) Read(finger, wanted);
             ApplyEChord(wanted);
 
@@ -365,14 +411,27 @@ namespace SakugaEngine.UI
         private Vector2 ToLocalPosition(Vector2 viewportPosition) =>
             GetGlobalTransformWithCanvas().AffineInverse() * viewportPosition;
 
+        //Display safe area converted from window pixels into canvas coordinates. Desktop
+        //and harness windows report the full window, so this is the viewport there.
+        private Rect2 SafeRect(Vector2 view)
+        {
+            Rect2I area = DisplayServer.GetDisplaySafeArea();
+            Vector2I window = DisplayServer.WindowGetSize();
+            if (area.Size.X <= 0 || area.Size.Y <= 0 || window.X <= 0 || window.Y <= 0)
+                return new Rect2(Vector2.Zero, view);
+            Vector2 scale = new Vector2(view.X / window.X, view.Y / window.Y);
+            return new Rect2(new Vector2(area.Position.X, area.Position.Y) * scale,
+                new Vector2(area.Size.X, area.Size.Y) * scale);
+        }
+
         //The lower left of the screen is the stick's territory: the buttons own the right, and
         //the top margin keeps the pad clear of the health cluster and the portraits.
         private const float PadZoneTopFraction = 0.45f;
 
         private Rect2 PadZone()
         {
-            float width = UiScale.GridWidth * dp;
-            float height = UiScale.GridHeight * dp;
+            float width = UiScale.View.X;
+            float height = UiScale.View.Y;
             float top = height * PadZoneTopFraction;
             return new Rect2(new Vector2(0, top), new Vector2(width * 0.5f, height - top));
         }
@@ -391,7 +450,12 @@ namespace SakugaEngine.UI
             if (padFingers.Count == 0) return 0;
             float travel = MaxTravel * dp;
             if (travel <= 0f) return 0;
-            float ratio = PadOffset().Length() / travel;
+            //Remap past the dead zone: direction only starts beyond it, so measuring from
+            //the centre made the slowest possible walk a third of full speed and threw
+            //away the fine end of the stick. Just past the dead zone is now the slowest
+            //step and full travel is still full speed.
+            float dead = DeadZone * dp;
+            float ratio = (PadOffset().Length() - dead) / Mathf.Max(1f, travel - dead);
             return Mathf.Clamp(Mathf.RoundToInt(ratio * 15f), 1, 15);
         }
 
@@ -411,11 +475,19 @@ namespace SakugaEngine.UI
 
         private void Latch(int finger)
         {
-            Read(finger, latched);
+            bool[] state = new bool[Actions.Length];
+            Read(finger, state);
+            for (int i = 0; i < Actions.Length; i++)
+            {
+                if (!state[i]) continue;
+                latched[i] = true;
+                latchedByFinger[finger] = i;
+            }
         }
 
         private void Read(int finger, bool[] state)
         {
+            if (ignoredFingers.Contains(finger)) return;
             Vector2 position = fingers[finger];
 
             if (padFingers.Contains(finger))
@@ -464,7 +536,12 @@ namespace SakugaEngine.UI
         {
             fingers.Clear();
             padFingers.Clear();
+            ignoredFingers.Clear();
             System.Array.Clear(latched);
+            latchedByFinger.Clear();
+            //The magnitude is static and outlives this overlay; leaving it set slowed the
+            //next match's walk until the stick was touched again.
+            System.Array.Clear(Magnitudes);
             chordPending = -1;
             chordPassThrough = -1;
             chordLive = chordSpent = false;
