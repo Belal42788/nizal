@@ -85,11 +85,35 @@ namespace PleaseResync
 
         private void StartOnlineGame()
         {
-            uint finalSpectatorCount = SpectatorCount.Text.Trim().Length > 0 ? uint.Parse(SpectatorCount.Text) : 0;
-            uint finalPlayerID = PlayerID.Text.Trim().Length > 0 ? uint.Parse(PlayerID.Text) : 0;
-            bool spectate = IsSpectatorMode.ButtonPressed;
             Errors.Clear();
             Warnings.Clear();
+
+            //Typed numbers are validated, never parsed blindly: letters, a minus sign or a
+            //huge value used to throw here and kill the panel instead of saying what is wrong.
+            uint finalPlayerID = 0;
+            string playerText = PlayerID.Text.Trim();
+            if (playerText.Length > 0 &&
+                (!uint.TryParse(playerText, out finalPlayerID) || finalPlayerID >= manager.MaxPlayers))
+            {
+                Errors.Add($"Not started: Player Index must be a number from 0 to {manager.MaxPlayers - 1}.");
+            }
+
+            uint finalSpectatorCount = 0;
+            string spectatorText = SpectatorCount.Text.Trim();
+            uint spectatorLimit = (uint)System.Math.Min(manager.MaxSpectators, spectatorConnections.Length);
+            if (spectatorText.Length > 0 &&
+                (!uint.TryParse(spectatorText, out finalSpectatorCount) || finalSpectatorCount > spectatorLimit))
+            {
+                Errors.Add($"Not started: Spectator Count must be a number from 0 to {spectatorLimit}.");
+            }
+
+            if (Errors.Count > 0)
+            {
+                Notice.Text = string.Join("\n", Errors);
+                return;
+            }
+
+            bool spectate = IsSpectatorMode.ButtonPressed;
             LocalIndex = finalPlayerID;
             string[] playerAddresses = CreateAddressesList(manager.MaxPlayers);
             ushort[] playerPorts = CreatePortsList(manager.MaxPlayers);

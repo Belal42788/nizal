@@ -21,3 +21,6 @@ Scenes/ChecksumCalculator.tscn
 interpolation_editor.gd
 interpolation_editor.gd.uid
 *.lscache
+# Builds and signing keys never enter the repo
+*.apk
+*.keystore

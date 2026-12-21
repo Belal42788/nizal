@@ -55,6 +55,9 @@ namespace PleaseResync
         private uint DEVICE_ID;
         private uint PingId;
 
+        //Sized from MaxPlayers/MaxSpectators in _Ready. These were fixed at two entries
+        //while the panel allows eight spectators, so a third spectator wrote past the
+        //end of the array and crashed before the match could start.
         string[] PlayerAddresses = { "127.0.0.1", "127.0.0.1" };
         string[] SpectatorAddresses = { "127.0.0.1", "127.0.0.1" };
 
@@ -87,6 +90,11 @@ namespace PleaseResync
 
         public override void _Ready()
         {
+            PlayerAddresses = Sized(PlayerAddresses, MaxPlayers, "127.0.0.1");
+            SpectatorAddresses = Sized(SpectatorAddresses, MaxSpectators, "127.0.0.1");
+            PlayerPorts = Sized(PlayerPorts, MaxPlayers, 7001);
+            SpectatorPorts = Sized(SpectatorPorts, MaxSpectators, 8001);
+
             SimulationInfo = GetTree().Root.GetNode<Label>("Root/CanvasLayer/PleaseResync_UI/Connection_Status/Simulation_Info");
             RollbackInfo = GetTree().Root.GetNode<Label>("Root/CanvasLayer/GameHUD_Foreground/ConnectionStatus/RollbackInfo");
             PingInfo = GetTree().Root.GetNode<Label>("Root/CanvasLayer/GameHUD_Foreground/ConnectionStatus/PingInfo");
@@ -128,8 +136,18 @@ namespace PleaseResync
             CloseGame();
         }
 
+        private static T[] Sized<T>(T[] source, uint length, T fill)
+        {
+            T[] result = new T[length];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = i < source.Length ? source[i] : fill;
+            return result;
+        }
+
         public void CreatePlayerConnections(string[] IPAdresses, ushort[] ports)
         {
+            PlayerAddresses = Sized(PlayerAddresses, (uint)IPAdresses.Length, "127.0.0.1");
+            PlayerPorts = Sized(PlayerPorts, (uint)ports.Length, 7001);
             for (uint i = 0; i < IPAdresses.Length; i++)
             {
                 if (IPAdresses[i] != "") PlayerAddresses[i] = IPAdresses[i];
@@ -139,6 +157,8 @@ namespace PleaseResync
         
         public void CreateSpectatorConnections(string[] IPAdresses, ushort[] ports)
         {
+            SpectatorAddresses = Sized(SpectatorAddresses, (uint)IPAdresses.Length, "127.0.0.1");
+            SpectatorPorts = Sized(SpectatorPorts, (uint)ports.Length, 8001);
             for (uint i = 0; i < IPAdresses.Length; i++)
             {
                 if (IPAdresses[i] != "") SpectatorAddresses[i] = IPAdresses[i];

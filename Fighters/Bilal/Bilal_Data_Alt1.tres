@@ -16,7 +16,7 @@
 [ext_resource type="Resource" uid="uid://byb2m567nylrn" path="res://Fighters/Kaede/States/9_Kaede_LandingForwardState.tres" id="44_cnpsu"]
 [ext_resource type="Resource" uid="uid://dvlb01hgi730g" path="res://Fighters/Kaede/States/10_Kaede_LandingBackwardsState.tres" id="45_f0127"]
 [ext_resource type="Resource" uid="uid://clmqqbh0u1s1a" path="res://Fighters/Kaede/States/11_Kaede_CrouchEnter.tres" id="46_r0t4c"]
-[ext_resource type="Resource" uid="uid://db25skiath83t" path="res://Fighters/Kaede/States/12_Kaede_Crouching.tres" id="47_5fc18"]
+[ext_resource type="Resource" path="res://Fighters/Bilal/States/Bilal_Crouching.tres" id="47_5fc18"]
 [ext_resource type="Resource" uid="uid://bb2y0el0m512l" path="res://Fighters/Kaede/States/13_Kaede_ForwardDashState.tres" id="48_n18hf"]
 [ext_resource type="Resource" uid="uid://u2bqvxcp02oh" path="res://Fighters/Kaede/States/14_Kaede_BackwardsDashState.tres" id="49_iehcs"]
 [ext_resource type="Resource" uid="uid://d1y12gmjmi0ii" path="res://Fighters/Kaede/States/15_Kaede_ForwardAirDashState.tres" id="50_r6u0a"]
