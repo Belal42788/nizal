@@ -46,7 +46,12 @@ namespace SakugaEngine.Game
             }
         }
 
-        protected override string RoomKey => string.IsNullOrEmpty(NetplayConfig.RoomCode) ? "ok" : NetplayConfig.RoomCode;
+        //The epoch separates one match of a room from the next on the same ports:
+        //the previous match's socket refuses the rematch connection instead of
+        //accepting it and then closing under the peer who dialled first.
+        protected override string RoomKey =>
+            (string.IsNullOrEmpty(NetplayConfig.RoomCode) ? "ok" : NetplayConfig.RoomCode)
+            + "#" + NetplayConfig.MatchEpoch;
 
         public override void _Ready()
         {

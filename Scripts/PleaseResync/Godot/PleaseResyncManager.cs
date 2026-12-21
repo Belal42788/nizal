@@ -35,7 +35,16 @@ namespace PleaseResync
         public bool LocalRematchVote => session != null && (session.IsOffline() || session.LocalRematchVote);
         public bool RemoteRematchVote => session == null || session.IsOffline() || session.RemoteRematchVote;
         public bool RematchAgreed => LocalRematchVote && RemoteRematchVote;
-        public bool PeerLeft => session != null && !session.IsOffline() && session.RemoteDisconnected;
+        public bool PeerLeft => session != null && !session.IsOffline() &&
+            (session.RemoteDisconnected ||
+             (adapter is LiteNetLibSessionAdapter lite && lite.PeerLost));
+        //Frames are flowing with the peer's selections agreed. Before this the player
+        //is waiting on the network and must be able to see that and back out; after
+        //it, a disconnect is a lost peer, not a wait.
+        public bool MatchRunning => session != null && !session.IsOffline() &&
+            MatchConfigAgreed && session.IsRunning() && !PeerLeft;
+        public bool StatusNeedsAttention => session != null && !session.IsOffline() &&
+            (!MatchRunning || !string.IsNullOrEmpty(NetFailure));
 
         public void VoteRematch()
         {
@@ -122,10 +131,15 @@ namespace PleaseResync
             {
                 if (!liteAdapter.Bound)
                     NetFailure = $"Could not open port {PlayerPorts[DEVICE_ID]}";
-                else if (liteAdapter.DialFailed)
-                    NetFailure = liteAdapter.DialFailure;
                 else if (!string.IsNullOrEmpty(liteAdapter.Rejected))
                     NetFailure = liteAdapter.Rejected;
+                //Dialling has no failure state any more: it retries until the other
+                //player arrives or this player backs out, and the waiting text says so.
+                if (MatchRunning)
+                {
+                    liteAdapter.ExpectPeer = true;
+                    liteAdapter.StopRedialing();
+                }
             }
             if (SimulationInfo != null) SimulationInfo.Text = NotificationText();
             if (RollbackInfo != null) RollbackInfo.Text = RollbackText;
@@ -330,8 +344,12 @@ namespace PleaseResync
             }
             if (!MatchConfigAgreed)
             {
+                bool connected = !(adapter is LiteNetLibSessionAdapter liteAdapter) ||
+                    liteAdapter.HasConnectedPeer;
                 MatchGateText = session != null && session.RemoteMatchFingerprint == 0
-                    ? "Waiting for the other player's selections..."
+                    ? connected
+                        ? "Waiting for the other player's selections..."
+                        : "Waiting for the other player to join... (Back to leave)"
                     : "Waiting for the other player to confirm they received yours...";
                 return;
             }
@@ -411,6 +429,7 @@ namespace PleaseResync
 
         private string NotificationText()
         {
+            if (PeerLeft) return "Connection lost.";
             if (!string.IsNullOrEmpty(NetFailure)) return NetFailure;
             if (!string.IsNullOrEmpty(MatchGateText)) return MatchGateText;
             if (Spectating) return SimulationText;

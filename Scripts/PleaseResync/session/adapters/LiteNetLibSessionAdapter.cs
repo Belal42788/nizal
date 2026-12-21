@@ -21,12 +21,26 @@ namespace PleaseResync
         //rather than making it private.
         public string RoomKey = "ok";
         public string Rejected { get; private set; } = "";
-        public bool DialFailed { get; private set; }
-        public string DialFailure { get; private set; } = "";
-        private const int MaxConnectAttempts = 20;
+        //Dialling never gives up on its own: the other player may still be on the
+        //select screen, or reloading for a rematch, long after any fixed attempt
+        //budget would have run out. It stops when the match is running (the manager
+        //calls StopRedialing), when the player leaves, or when the socket closes.
+        public int ConnectAttempts { get; private set; }
+        //Set by the manager once the match is running: a disconnect after that is a
+        //lost peer to report, not a dial to retry under a frozen match.
+        public bool ExpectPeer;
+        public bool PeerLost { get; private set; }
+        public bool HasConnectedPeer
+        {
+            get
+            {
+                List<NetPeer> peers = new List<NetPeer>();
+                _netManager.GetConnectedPeers(peers);
+                return peers.Count > 0;
+            }
+        }
         private const int ConnectRetryIntervalMS = 500;
         private readonly List<IPEndPoint> _pendingConnects = new();
-        private int _connectAttempts;
         private long _nextConnectAttempt;
 
         private NetManager _netManager;
@@ -95,9 +109,13 @@ namespace PleaseResync
             }
         }
 
-        //A guest who presses JOIN a moment before the host is listening gets another try instead of
-        //one failure and a dead session. Bounded, and every attempt is logged, so an unreachable
-        //host ends in a clear failure rather than a silent loop.
+        //A guest who finishes character select before the host is listening, or who
+        //reloads for a rematch before the host's new socket exists, keeps dialling
+        //until the host arrives. The endpoint stays pending while connected too, so
+        //a connection that drops before the match runs (the old match socket closing
+        //under a rematch) is dialled again instead of stranding this side. LiteNetLib
+        //itself retries an outgoing peer and then drops it; the next pass here starts
+        //a fresh attempt, so the cycle repeats until StopRedialing or Close.
         private void TryConnect()
         {
             if (_pendingConnects.Count == 0) return;
@@ -109,24 +127,20 @@ namespace PleaseResync
             if (now < _nextConnectAttempt) return;
             _nextConnectAttempt = now + ConnectRetryIntervalMS;
 
-            for (int i = _pendingConnects.Count - 1; i >= 0; i--)
+            foreach (IPEndPoint endpoint in _pendingConnects)
             {
-                IPEndPoint endpoint = _pendingConnects[i];
-                if (connectedPeers.Any(peer => peer.Port == endpoint.Port))
-                {
-                    _pendingConnects.RemoveAt(i);
+                if (connectedPeers.Any(peer => peer.Port == endpoint.Port &&
+                        peer.Address.Equals(endpoint.Address)))
                     continue;
-                }
-                if (_connectAttempts >= MaxConnectAttempts)
-                {
-                    DialFailed = true;
-                    DialFailure = $"Could not reach {endpoint.Address}:{endpoint.Port} after {MaxConnectAttempts} attempts";
-                    _pendingConnects.RemoveAt(i);
-                    continue;
-                }
-                _connectAttempts++;
+                ConnectAttempts++;
                 _netManager.Connect(endpoint.Address.ToString(), endpoint.Port, RoomKey);
             }
+        }
+
+        //The match is running: a later disconnect is reported, not redialled.
+        public void StopRedialing()
+        {
+            _pendingConnects.Clear();
         }
 
         private uint FindDeviceIdFromEndpoint(IPEndPoint endpoint)
@@ -136,6 +150,7 @@ namespace PleaseResync
 
         public void Close()
         {
+            _pendingConnects.Clear();
             _netManager.DisconnectAll();
             _netManager.Stop();
         }
@@ -148,6 +163,10 @@ namespace PleaseResync
 
         public void OnPeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
         {
+            //Before the match runs this is just a dial that did not land (or the old
+            //match socket closing); TryConnect handles it. After it runs, it is the
+            //other player dropping, and the player must be told at once.
+            if (ExpectPeer) PeerLost = true;
         }
 
         public void OnNetworkError(IPEndPoint endPoint, SocketError socketError)

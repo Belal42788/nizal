@@ -10,6 +10,12 @@ namespace SakugaEngine.Game
         public static ushort[] Ports = { 7001, 7002 };
         //Shared secret both players type: the transport refuses a connection with a different code.
         public static string RoomCode = "";
+        //Which match of this room this is: 0 from the lobby, +1 per agreed rematch.
+        //It rides in the transport key, so a peer who reloads for the rematch first
+        //cannot connect to the other side's still-open previous-match socket and then
+        //get stranded when that socket closes. Both sides increment exactly once per
+        //rematch, and coming back through the lobby resets it on both sides.
+        public static int MatchEpoch;
 
         //Returns false when the address cannot be used. A blank or default address must not
         //quietly become loopback: that looks like a working join and is not one.
@@ -35,6 +41,7 @@ namespace SakugaEngine.Game
             Addresses[localPlayerID] = "0.0.0.0";
             Addresses[remote] = remoteAddress;
             RoomCode = (roomCode ?? "").Trim();
+            MatchEpoch = 0;
             Configured = true;
             return true;
         }

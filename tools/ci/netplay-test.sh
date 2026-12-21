@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Two-peer LAN netplay test: real RoomDiscovery by code + synced match start.
+# Two-peer LAN netplay test: discovery by code, synced match, joiner-first
+# rematch, and lobby rejoin with the joiner entering the match 20s before
+# the host (its dial must outlive the old fixed attempt budget).
 #
 # Runs two instances of the exported game pack. When possible each peer gets
 # its own network namespace joined by a veth pair (10.99.0.1 <-> 10.99.0.2),
@@ -9,7 +11,8 @@
 # which is weaker evidence and is reported as such in the log.
 #
 # Env: GODOT=/path/to/godot (required), NIZAL_ROOM=4242, KEEP_SCRATCH=1
-# Exit 0 only if BOTH peers log DISCOVERY_OK and MATCH_SYNCED.
+# Exit 0 only if BOTH peers log DISCOVERY_OK, MATCH_SYNCED, REMATCH_SYNCED
+# and REJOIN_SYNCED.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -106,11 +109,11 @@ run_peer() {
 }
 
 cd "$SCRATCH/project"
-timeout --signal=TERM 360 bash -c "$(declare -f run_peer); USE_NETNS=$USE_NETNS SCRATCH=$SCRATCH GODOT=$GODOT ROOM=$ROOM run_peer 0" \
+timeout --signal=TERM 900 bash -c "$(declare -f run_peer); USE_NETNS=$USE_NETNS SCRATCH=$SCRATCH GODOT=$GODOT ROOM=$ROOM run_peer 0" \
   >"$OUT/host.log" 2>&1 &
 HOST_PID=$!
 sleep 3
-timeout --signal=TERM 360 bash -c "$(declare -f run_peer); USE_NETNS=$USE_NETNS SCRATCH=$SCRATCH GODOT=$GODOT ROOM=$ROOM run_peer 1" \
+timeout --signal=TERM 900 bash -c "$(declare -f run_peer); USE_NETNS=$USE_NETNS SCRATCH=$SCRATCH GODOT=$GODOT ROOM=$ROOM run_peer 1" \
   >"$OUT/joiner.log" 2>&1 &
 JOIN_PID=$!
 
@@ -130,7 +133,7 @@ echo "== host exit=$HOST_RC joiner exit=$JOIN_RC"
 
 fail=0
 for peer in host joiner; do
-  for marker in DISCOVERY_OK MATCH_SYNCED; do
+  for marker in DISCOVERY_OK MATCH_SYNCED REMATCH_SYNCED REJOIN_SYNCED; do
     if grep -q "$marker" "$OUT/$peer.log"; then
       grep "$marker" "$OUT/$peer.log" | head -1
     else
@@ -152,5 +155,5 @@ if [ "$fail" != 0 ]; then
   echo "NETPLAY TEST FAILED (logs in $OUT)"
   exit 1
 fi
-echo "NETPLAY TEST PASSED: discovery by code + synced match on both peers"
+echo "NETPLAY TEST PASSED: discovery + match + joiner-first rematch + delayed-host rejoin on both peers"
 [ "${KEEP_SCRATCH:-0}" = 1 ] || rm -rf "$SCRATCH"

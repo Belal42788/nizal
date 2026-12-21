@@ -43,6 +43,9 @@ namespace SakugaEngine.Game
 
         private GameManagerState State;
         private PauseMenu PauseScreen;
+        private Control netcodeHUD;
+        private Control netStatusBar;
+        private Control disconnectOverlay;
 
         public HitNotifications[] Notifs;
 
@@ -67,7 +70,7 @@ namespace SakugaEngine.Game
             Control TrainingInfo = (Control)metersHUD.GetNode("TrainingInfo");
             Control InputHistory = (Control)metersHUD.GetNode("InputHistory");
             Control DebugWindow = (Control)FighterUI.GetNode("Debug");
-            Control NetcodeHUD = (Control)FighterUI.GetNode("PleaseResync_UI");
+            netcodeHUD = (Control)FighterUI.GetNode("PleaseResync_UI");
 
             PauseScreen = (PauseMenu)FighterUI.GetNode("PauseMenu");
             if (Monitor != null)
@@ -81,7 +84,29 @@ namespace SakugaEngine.Game
             TrainingInfo.Visible = Match.SelectedModeSettings.ShowTrainingInfo;
             InputHistory.Visible = Match.SelectedModeSettings.AllowShowInputs;
             DebugWindow.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
-            NetcodeHUD.Visible = Match.SelectedModeSettings.UseLAN;
+            //The network status (syncing, waiting for selections, connection lost)
+            //must be visible in an online match even though the debug LAN HUD is
+            //off there: hidden, a dropped connection read as a frozen game.
+            //UpdateNetStatus shows it only while the network needs attention.
+            netcodeHUD.Visible = Match.SelectedModeSettings.UseLAN || OnlineMatch;
+            //Only the status bar is player-facing. The same scene carries the
+            //debug connection panel (IP fields, buttons), which stays hidden
+            //outside the debug LAN mode instead of covering the match.
+            netStatusBar = netcodeHUD.GetNodeOrNull<Control>("Connection_Status");
+            foreach (string panel in new[] { "Connection_Panel", "Connected_Panel" })
+            {
+                Control debugPanel = netcodeHUD.GetNodeOrNull<Control>(panel);
+                if (debugPanel != null)
+                    debugPanel.Visible = Match.SelectedModeSettings.UseLAN;
+            }
+            Label simInfo = netcodeHUD.GetNodeOrNull<Label>("Connection_Status/Simulation_Info");
+            if (simInfo != null)
+            {
+                //The scene drew it for a frame counter; waiting and failure
+                //sentences need the width of the bar.
+                simInfo.OffsetRight = 940;
+                simInfo.ClipText = false;
+            }
             SeedViewer.Visible = Match.SelectedModeSettings.AllowShowDebugElements;
 
             if (true)
@@ -127,6 +152,8 @@ namespace SakugaEngine.Game
 
             if (SeedViewer.Visible) SeedViewer.Text = finalSeed.ToString();
             UpdateResultsView();
+            UpdateNetStatus();
+            UpdateRematchAgreement();
             if (Input.IsActionJustPressed("pause") && Match.AllowsPause && Monitor.MatchState == MatchState.ROUND_RUNNING)
             {
                 CallDeferred("PauseControl", !paused);
@@ -145,6 +172,11 @@ namespace SakugaEngine.Game
         private bool rematchVoted;
         private bool rematchStarted;
         private ulong rematchVotedAt;
+        private ulong rematchAgreedAt;
+        //After both votes are in, keep resending ours a moment before reloading:
+        //the other side may not have received it yet, and reloading closes the
+        //socket it would arrive on.
+        private const ulong RematchAgreedDelayMsec = 700;
         private Label rematchChoice;
         private Label leaveChoice;
         private Panel rematchChoicePlate;
@@ -162,11 +194,9 @@ namespace SakugaEngine.Game
             SakugaRollbackManager rollback = Rollback;
             if (rematchVoted)
             {
-                if (!OnlineMatch || (rollback != null && rollback.RemoteRematchVote))
-                {
-                    StartRematch();
-                    return;
-                }
+                //Agreement and the reload itself are UpdateRematchAgreement's job,
+                //so they also run when the vote was cast off the results screen.
+                if (!OnlineMatch) { StartRematch(); return; }
                 //LEAVE has to work from here too: a player who has already voted is not held in
                 //the wait for the other side. Leaving closes the session, so the peer sees LEFT
                 //instead of holding a vote that can never resolve.
@@ -182,12 +212,15 @@ namespace SakugaEngine.Game
                 return;
             }
 
-            if (Input.IsActionJustPressed("ui_accept")) VoteRematch();
+            if (Input.IsActionJustPressed("ui_accept")) RequestRematch();
             else if (Input.IsActionJustPressed("ui_cancel")) CallDeferred("ReturnToMenu");
         }
 
-        private void VoteRematch()
+        //Public so the results plates, the keyboard and the CI harness all cast
+        //the same vote through the same path.
+        public void RequestRematch()
         {
+            if (rematchVoted || rematchStarted) return;
             rematchVoted = true;
             rematchVotedAt = Time.GetTicksMsec();
             SakugaRollbackManager rollback = Rollback;
@@ -200,6 +233,21 @@ namespace SakugaEngine.Game
             SetRematchChoiceText("WAITING");
         }
 
+        private void UpdateRematchAgreement()
+        {
+            if (!rematchVoted || rematchStarted || !OnlineMatch) return;
+            SakugaRollbackManager rollback = Rollback;
+            if (rollback == null || !rollback.RemoteRematchVote) return;
+            if (rematchAgreedAt == 0)
+            {
+                rematchAgreedAt = Time.GetTicksMsec();
+                SetRematchChoiceText("STARTING");
+                return;
+            }
+            if (Time.GetTicksMsec() - rematchAgreedAt >= RematchAgreedDelayMsec)
+                StartRematch();
+        }
+
         //The same match again: same destination, same fighters, same rules. Loading the scene
         //afresh is what keeps this match's socket and round state out of the next one.
         private void StartRematch()
@@ -208,6 +256,9 @@ namespace SakugaEngine.Game
             //restarts the load and the match never arrives.
             if (rematchStarted) return;
             rematchStarted = true;
+            //The next match of this room gets its own transport key, so whichever
+            //side reloads first cannot be accepted by the other's old socket.
+            if (OnlineMatch) NetplayConfig.MatchEpoch++;
             string destination = GetTree().CurrentScene != null ? GetTree().CurrentScene.SceneFilePath : "";
             if (string.IsNullOrEmpty(destination)) { ReturnToMenu(); return; }
 
@@ -410,6 +461,79 @@ namespace SakugaEngine.Game
         private void ReturnToMenu()
         {
             LoadingScreenManager.Instance.LoadScene(Monitor.sceneToReturn);
+        }
+
+        //The one way out of a match: results LEAVE, back while waiting on the
+        //network, the connection-lost overlay, and the CI harness all use it.
+        public void LeaveMatch()
+        {
+            CallDeferred("ReturnToMenu");
+        }
+
+        //Online only: show the network status while syncing, waiting, refused or
+        //lost, hide the debug frame counter while frames flow, and when the peer
+        //drops mid-match put a notice with a working way out over the frozen
+        //frame instead of leaving the player in a game that will never move.
+        private void UpdateNetStatus()
+        {
+            if (!OnlineMatch) return;
+            SakugaRollbackManager rollback = Rollback;
+            if (rollback == null) return;
+            if (netStatusBar != null && IsInstanceValid(netStatusBar))
+                netStatusBar.Visible = Match.SelectedModeSettings.UseLAN || rollback.StatusNeedsAttention;
+
+            bool lost = rollback.PeerLeft && Monitor.MatchState != MatchState.RESULTS;
+            if (lost && disconnectOverlay == null) ShowDisconnectOverlay();
+            if (!lost && disconnectOverlay != null && IsInstanceValid(disconnectOverlay))
+            {
+                disconnectOverlay.QueueFree();
+                disconnectOverlay = null;
+            }
+            //Esc/back out of a wait that may never end: still syncing, selections
+            //not agreed, or the peer already gone. A running round keeps its lock.
+            if (Input.IsActionJustPressed("ui_cancel") &&
+                Monitor.MatchState != MatchState.RESULTS &&
+                (lost || !rollback.MatchRunning))
+                LeaveMatch();
+        }
+
+        private void ShowDisconnectOverlay()
+        {
+            float scale = UiScale.Dp;
+            float offsetX = UiScale.OffsetX;
+            Control overlay = new Control();
+            overlay.Name = "DisconnectOverlay";
+            overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            overlay.MouseFilter = Control.MouseFilterEnum.Stop;
+            ColorRect scrim = new ColorRect();
+            scrim.Color = new Color(0.02f, 0.015f, 0.01f, 0.88f);
+            scrim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            overlay.AddChild(scrim);
+            Label title = new Label();
+            title.Text = "CONNECTION LOST";
+            title.HorizontalAlignment = HorizontalAlignment.Center;
+            title.VerticalAlignment = VerticalAlignment.Center;
+            title.Position = new Vector2(offsetX + 100 * scale, 120 * scale);
+            title.Size = new Vector2(600, 40) * scale;
+            MenuSkin.TitleText(title, MenuSkin.Cream);
+            overlay.AddChild(title);
+            Label hint = new Label();
+            hint.Text = "The other player disconnected.";
+            hint.HorizontalAlignment = HorizontalAlignment.Center;
+            hint.VerticalAlignment = VerticalAlignment.Center;
+            hint.Position = new Vector2(offsetX + 100 * scale, 168 * scale);
+            hint.Size = new Vector2(600, 24) * scale;
+            MenuSkin.LabelText(hint, MenuSkin.Muted);
+            overlay.AddChild(hint);
+            Button leave = new Button();
+            leave.Text = "BACK TO LOBBY";
+            leave.Position = new Vector2(offsetX + 310 * scale, 216 * scale);
+            leave.Size = new Vector2(180, TouchButtons.PlateH) * scale;
+            MenuSkin.SkinButton(leave, true);
+            leave.Pressed += LeaveMatch;
+            overlay.AddChild(leave);
+            FighterUI.AddChild(overlay);
+            disconnectOverlay = overlay;
         }
 
         public void Render()
@@ -717,6 +841,19 @@ namespace SakugaEngine.Game
             if (Monitor == null || Match == null) return;
 
             if (paused) { CallDeferred("PauseControl", false); return; }
+            //Online, back is the way out of a network wait or a dropped peer, even
+            //mid-round: pause is locked there, so without this the frozen frame
+            //had no exit at all. A running round with a live peer still ignores it.
+            if (OnlineMatch)
+            {
+                SakugaRollbackManager rollback = Rollback;
+                if (rollback != null && Monitor.MatchState != MatchState.RESULTS &&
+                    (rollback.PeerLeft || !rollback.MatchRunning))
+                {
+                    LeaveMatch();
+                    return;
+                }
+            }
             if (Monitor.MatchState == MatchState.RESULTS)
             {
                 //Back follows the same guard the plates do: a player still mashing must not skip
