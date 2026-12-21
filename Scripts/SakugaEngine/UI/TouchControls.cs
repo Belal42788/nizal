@@ -35,17 +35,36 @@ namespace SakugaEngine.UI
         private const float Margin = 20;
 
         //The super is a motion plus two of the attack buttons, so there is no button of its own:
-        //four attack buttons only.
+        //four attack buttons only. E, the special button, is the other diagonal pair, LP+RK
+        //(A+D): B+C is already the super chord, and no move in the data uses A+D, so the chord
+        //is free. It presses the real face_e action, so the input word, rollback and network
+        //see exactly what a keyboard E would send.
         private static readonly string[] Actions =
-            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d" };
+            { "up", "down", "left", "right", "face_a", "face_b", "face_c", "face_d", "face_e" };
         private static readonly string[] Labels = { "LP", "RP", "LK", "RK" };
         private const int FirstButton = 4; //Index of face_a in Actions
+        private const int FaceA = 4, FaceD = 7, FaceE = 8;
+        //Two thumbs (or a thumb and a finger) never land on the same tick. The first of the
+        //pair is held back this long waiting for the second; if it never comes, the press goes
+        //out as itself, a few ticks late. Without the hold-back the first button's normal
+        //would already be running when E arrived, and E commands match on E alone, so the
+        //special could never come out.
+        private const int ChordWindowTicks = 4;
 
         private readonly MatchSettings match;
         private readonly Dictionary<int, Vector2> fingers = new();
         private readonly HashSet<int> padFingers = new();
-        private readonly bool[] latched = new bool[8]; //Keeps taps shorter than one tick
-        private readonly bool[] pressed = new bool[8];
+        private readonly bool[] latched = new bool[Actions.Length]; //Keeps taps shorter than one tick
+        private readonly bool[] pressed = new bool[Actions.Length];
+        //E-chord state: which of A/D is waiting for its partner (-1 none), how long it has
+        //waited, and whether a chord is live or spent-but-still-held. A spent chord keeps both
+        //buttons swallowed until both are released, so letting go of one half cannot fire the
+        //other half's normal on the way out.
+        private int chordPending = -1;
+        private int chordWait;
+        private int chordPassThrough = -1; //held-back button released as itself, still held
+        private bool chordLive;
+        private bool chordSpent;
         private readonly Rect2[] buttons = new Rect2[4];
 
         private Vector2 padCenter;
@@ -188,6 +207,7 @@ namespace SakugaEngine.UI
             latched.CopyTo(wanted, 0);
             System.Array.Clear(latched);
             foreach (int finger in fingers.Keys) Read(finger, wanted);
+            ApplyEChord(wanted);
 
             for (int i = 0; i < Actions.Length; i++)
             {
@@ -195,6 +215,88 @@ namespace SakugaEngine.UI
                 if (wanted[i]) Input.ActionPress(prefix + "_" + Actions[i]);
                 else Input.ActionRelease(prefix + "_" + Actions[i]);
                 pressed[i] = wanted[i];
+            }
+        }
+
+        //LP+RK together is E. Rewrites this tick's wanted set: the pair becomes face_e alone,
+        //because command matching is exact — an E move does not match while A or D is also
+        //down. A lone A or D is held back up to ChordWindowTicks for its partner, then goes
+        //out as itself; a tap shorter than the window goes out on release so it is not lost.
+        private void ApplyEChord(bool[] wanted)
+        {
+            bool a = wanted[FaceA], d = wanted[FaceD];
+            wanted[FaceA] = wanted[FaceD] = wanted[FaceE] = false;
+
+            if (chordLive)
+            {
+                if (a && d) { wanted[FaceE] = true; return; }
+                chordLive = false;
+                chordSpent = a || d; //one half still held: swallow it until both let go
+                return;
+            }
+            if (chordSpent)
+            {
+                if (!a && !d) chordSpent = false;
+                return;
+            }
+
+            if (chordPending >= 0)
+            {
+                int other = chordPending == FaceA ? FaceD : FaceA;
+                bool pendingHeld = chordPending == FaceA ? a : d;
+                bool otherHeld = chordPending == FaceA ? d : a;
+                if (pendingHeld && otherHeld && other != chordPassThrough)
+                {
+                    chordPending = -1;
+                    chordLive = true;
+                    wanted[FaceE] = true;
+                    return;
+                }
+                if (!pendingHeld)
+                {
+                    //Tapped and released inside the window: send the tap now, one tick.
+                    wanted[chordPending] = true;
+                    chordPending = -1;
+                    if (otherHeld) { chordPending = other; chordWait = 0; }
+                    return;
+                }
+                if (++chordWait >= ChordWindowTicks)
+                {
+                    wanted[chordPending] = true; //no partner came: it was a normal after all
+                    chordPassThrough = chordPending;
+                    chordPending = -1;
+                    return;
+                }
+                else return; //still waiting, nothing goes out yet
+            }
+
+            if (chordPassThrough >= 0)
+            {
+                bool held = chordPassThrough == FaceA ? a : d;
+                if (held)
+                {
+                    //Already sent as itself; a partner arriving now is too late to chord
+                    //with it, so both simply read as held, as on a keyboard.
+                    wanted[FaceA] = a;
+                    wanted[FaceD] = d;
+                    return;
+                }
+                chordPassThrough = -1;
+            }
+
+            if (a && d)
+            {
+                chordLive = true;
+                wanted[FaceE] = true;
+            }
+            else if (a && !pressed[FaceA]) { chordPending = FaceA; chordWait = 0; }
+            else if (d && !pressed[FaceD]) { chordPending = FaceD; chordWait = 0; }
+            else
+            {
+                //Already-sent button still held (or re-pressed while its action is down):
+                //pass it through untouched.
+                wanted[FaceA] = a;
+                wanted[FaceD] = d;
             }
         }
 
@@ -251,7 +353,8 @@ namespace SakugaEngine.UI
             for (int i = 0; i < buttons.Length; i++)
             {
                 Vector2 center = buttons[i].GetCenter();
-                bool down = held[FirstButton + i];
+                bool down = held[FirstButton + i] ||
+                    (held[FaceA] && held[FaceD] && (FirstButton + i == FaceA || FirstButton + i == FaceD));
                 DrawCircle(center, buttons[i].Size.X / 2, down ? active : idle);
                 DrawString(font, center + new Vector2(-buttons[i].Size.X / 2, fontSize * 0.35f), Labels[i],
                     HorizontalAlignment.Center, buttons[i].Size.X, fontSize,
@@ -362,6 +465,9 @@ namespace SakugaEngine.UI
             fingers.Clear();
             padFingers.Clear();
             System.Array.Clear(latched);
+            chordPending = -1;
+            chordPassThrough = -1;
+            chordLive = chordSpent = false;
             for (int i = 0; i < Actions.Length; i++)
             {
                 if (pressed[i]) Input.ActionRelease(prefix + "_" + Actions[i]);
