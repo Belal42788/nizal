@@ -1,0 +1,106 @@
+# Nizal - two-peer LAN netplay test on GitHub Actions
+#
+# Script: tools/ci/netplay-test.sh, harness: tools/ci/netplay_harness.gd
+# What it does, on a free ubuntu runner (public repo):
+#   1. Downloads Godot 4.7.2 (.NET) + export templates (cached, shared with
+#      the emulator workflow cache).
+#   2. Exports the game pack (x86_64, harness autoload in the CI checkout
+#      copy only) and launches TWO instances, each in its own network
+#      namespace joined by a veth pair, like two devices on one LAN.
+#   3. Host opens a room with a fixed code, joiner joins by code only
+#      (address field empty): real RoomDiscovery broadcast/join/ack, then
+#      mirror character/stage choices and a synced rollback match start.
+#   4. Passes only if both peers log DISCOVERY_OK and MATCH_SYNCED.
+#      Logs are uploaded either way.
+#
+# This proves discovery + transport + fingerprint + input exchange between
+# two real game processes. It does not prove Android broadcast permissions,
+# a real Wi-Fi/hotspot, or the Windows firewall: those stay a phone/PC test.
+
+name: LAN netplay test
+
+on:
+  workflow_dispatch: {}
+  # Uncomment to also run on every push to main:
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netplay-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_ZIP: Godot_v4.7.2-stable_mono_linux_x86_64.zip
+  TEMPLATES_TPZ: Godot_v4.7.2-stable_mono_export_templates.tpz
+
+jobs:
+  netplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Install xvfb and iproute2
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb iproute2 iputils-ping rsync
+
+      - name: Cache Godot + export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-tools
+          key: godot-${{ env.GODOT_VERSION }}-mono-android-v1
+
+      - name: Download Godot and export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot-tools
+          cd ~/godot-tools
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "${base}/${GODOT_ZIP}"
+          curl -fsSL -o templates.tpz "${base}/${TEMPLATES_TPZ}"
+          unzip -q godot.zip
+          mkdir -p templates
+          unzip -q -o templates.tpz -d templates
+          rm godot.zip templates.tpz
+
+      - name: Install export templates
+        run: |
+          set -euo pipefail
+          tpl_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p "$tpl_dir"
+          cp ~/godot-tools/templates/templates/android_debug.apk "$tpl_dir/"
+          cp ~/godot-tools/templates/templates/android_release.apk "$tpl_dir/"
+          cp ~/godot-tools/templates/templates/android_source.zip "$tpl_dir/"
+          cp ~/godot-tools/templates/templates/icudt_godot.dat "$tpl_dir/"
+          cp ~/godot-tools/templates/templates/version.txt "$tpl_dir/"
+
+      - name: Run two-peer netplay test
+        env:
+          NIZAL_ROOM: "4242"
+        run: |
+          set -euo pipefail
+          GODOT="$HOME/godot-tools/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64/Godot_v${GODOT_VERSION}-stable_mono_linux.x86_64"
+          chmod +x "$GODOT"
+          GODOT="$GODOT" bash tools/ci/netplay-test.sh
+
+      - name: Upload netplay logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: netplay-test-logs
+          path: netplay-results/
+          if-no-files-found: warn
+          retention-days: 14
