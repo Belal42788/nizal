@@ -174,6 +174,7 @@ namespace SakugaEngine.UI
 
             StopDiscovery();
             socket = new RoomDiscoverySocket();
+            socket.Log = message => GD.Print(message);
             if (!socket.Open(out string socketError))
             {
                 statusLabel.Text = "Could not open discovery port: " + socketError;
