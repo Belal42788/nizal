@@ -62,7 +62,7 @@ namespace SakugaEngine.UI
             Label super = Make("Super", 0, 300, 760, 20, MenuSkin.Cream, false);
             super.Text = "236BC SUPER: COSTS A FULL METER (10,000). 2,500 BASE DAMAGE.";
             Label note = Make("CommandKey", 0, 328, 760, 20, MenuSkin.Muted, false);
-            note.Text = "QCF: DOWN, DOWN-FORWARD, FORWARD.  *E IS NOT ON TOUCH.";
+            note.Text = "QCF: DOWN, DOWN-FORWARD, FORWARD.  *E ON TOUCH: LP + RK TOGETHER.";
         }
 
         private void Close()
