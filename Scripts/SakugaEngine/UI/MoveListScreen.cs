@@ -11,22 +11,22 @@ namespace SakugaEngine.UI
 
         private static readonly string[][] Rows =
         {
-            new[] { "5A", "LP" },
-            new[] { "5B", "RP" },
-            new[] { "5C", "LK" },
-            new[] { "2A", "DOWN + LP" },
-            new[] { "2B", "DOWN + RP" },
-            new[] { "2C", "DOWN + LK" },
-            new[] { "j.5A", "AIR + LP" },
-            new[] { "j.5B", "AIR + RP" },
-            new[] { "j.5C", "AIR + LK" },
-            new[] { "66B", "DASH, THEN RP" },
-            new[] { "236A", "E*" },
-            new[] { "236B_1", "FWD + E*" },
-            new[] { "623C", "AIR: DOWN + E*" },
-            new[] { "BC_Charge", "FWD + LK" },
+            new[] { "Light punch", "LP" },
+            new[] { "Strong punch", "RP" },
+            new[] { "Kick", "LK" },
+            new[] { "Low light", "DOWN + LP" },
+            new[] { "Low strong", "DOWN + RP" },
+            new[] { "Low kick", "DOWN + LK" },
+            new[] { "Air light", "AIR + LP" },
+            new[] { "Air strong", "AIR + RP" },
+            new[] { "Air kick", "AIR + LK" },
+            new[] { "Dash attack", "DASH, THEN RP" },
+            new[] { "Special", "LP + RK" },
+            new[] { "Forward special", "FWD + LP + RK" },
+            new[] { "Air special", "DOWN + LP + RK" },
+            new[] { "Charge kick", "FWD + LK" },
             new[] { "Throw", "FWD + RK" },
-            new[] { "236BC", "QCF + RP + LK" },
+            new[] { "Super", "QCF + RP + LK" },
         };
 
         public override void _Ready()
@@ -53,16 +53,16 @@ namespace SakugaEngine.UI
             {
                 float x = i < 8 ? 0 : 380;
                 float row = i < 8 ? y + i * 26 : y + (i - 8) * 26;
-                Label name = Make("N" + i, x, row, 122, 20, MenuSkin.Cream, false);
+                Label name = Make("N" + i, x, row, 205, 20, MenuSkin.Cream, false);
                 name.Text = Rows[i][0];
-                Label input = Make("I" + i, x + 132, row, 248, 20, MenuSkin.Muted, false);
+                Label input = Make("I" + i, x + 210, row, 170, 20, MenuSkin.Muted, false);
                 input.Text = Rows[i][1];
             }
 
             Label super = Make("Super", 0, 300, 760, 20, MenuSkin.Cream, false);
-            super.Text = "236BC SUPER: COSTS A FULL METER (10,000). 2,500 BASE DAMAGE.";
+            super.Text = "SUPER COSTS A FULL METER. 2,500 BASE DAMAGE.";
             Label note = Make("CommandKey", 0, 328, 760, 20, MenuSkin.Muted, false);
-            note.Text = "QCF: DOWN, DOWN-FORWARD, FORWARD.  *E ON TOUCH: LP + RK TOGETHER.";
+            note.Text = "QCF: DOWN, DOWN-FORWARD, FORWARD.  ON KEYBOARD, SPECIAL IS E.";
         }
 
         private void Close()
