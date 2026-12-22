@@ -49,7 +49,22 @@ namespace SakugaEngine.UI
                 yield return new(new Rect2(row.End.X + 12 * dp, arrowY, arrow, arrow), ">", new[] { prefix + "_right" });
             }
 
-            //FIGHT is the confirm now, so OK is gone. One small back stays, in the band under
+            //FIGHT is the confirm now, so OK is gone. Give its visible plate an explicit
+            //touch zone as well as the Button underneath: on Android the Button did not
+            //receive the tap, while every TouchButtons plate did. The zone sends the same
+            //accept action as the keyboard, for whichever side is still choosing.
+            if (fightButton != null)
+            {
+                //Under canvas-expand the plate can draw below the Button's global rect
+                //(seen at 1280x720: rect at y556, plate at y612), so the touch zone
+                //covers both instead of trusting either coordinate alone.
+                Rect2 fightRect = fightButton.GetGlobalRect();
+                yield return new(
+                    new Rect2(fightRect.Position - new Vector2(0, 24), fightRect.Size + new Vector2(0, 96)),
+                    null, new[] { prefix + "_accept" });
+            }
+
+            //One small back stays, in the band under
             //the panels, because the screen needs a way out that does not depend on the
             //Android system back button.
             yield return new(new Rect2(

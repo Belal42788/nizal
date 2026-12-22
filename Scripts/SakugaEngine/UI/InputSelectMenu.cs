@@ -77,9 +77,9 @@ namespace SakugaEngine.UI
 			//Nothing on this screen said how to join: left joins as player 1, right as player 2,
 			//and the opposite arrow leaves. Two short lines in the gap between the title and the
 			//grid, where a joined card cannot reach, so nothing has to be found by trial.
-			MakeHint("JoinHintLine1", "LEFT joins as Player 1", 150f);
-			MakeHint("JoinHintLine2", "RIGHT joins as Player 2", 172f);
-			MakeHint("JoinHintLine3", "The opposite arrow leaves", 194f);
+			MakeHint("JoinHintLine1", "LEFT joins as Player 1", 84f);
+			MakeHint("JoinHintLine2", "RIGHT joins as Player 2", 102f);
+			MakeHint("JoinHintLine3", "The opposite arrow leaves", 120f);
 
 			k1Pos = cards[0].Position;
 			k2Pos = cards[1].Position;
@@ -109,8 +109,8 @@ namespace SakugaEngine.UI
 			hint.VerticalAlignment = VerticalAlignment.Center;
 			//Centred in the band between the two arrows, which is the only place on this screen a
 			//joined card, the grid, the arrows or the corner plates cannot reach.
-			hint.Position = new Vector2(offsetX + 200f * scale, y * scale);
-			hint.Size = new Vector2(400f * scale, 24f * scale);
+			hint.Position = new Vector2(offsetX + 240f * scale, y * scale);
+			hint.Size = new Vector2(320f * scale, 18f * scale);
 			MenuSkin.LabelText(hint, MenuSkin.Muted);
 		}
 
